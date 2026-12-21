@@ -1,0 +1,1119 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard | MiCarga.mx</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --navy: #111827;
+  --sidebar: #111827;
+  --blue: #2563eb;
+  --green: #16a34a;
+  --bg: #f4f6fa;
+  --white: #ffffff;
+  --muted: #94a3b8;
+  --border: #e5e7eb;
+  --text: #1e293b;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Inter', sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+button, a { font: inherit; }
+
+.app {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* SIDEBAR */
+
+.sidebar {
+  width: 255px;
+  background: var(--sidebar);
+  color: white;
+  padding: 25px 17px;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 10;
+}
+
+.logo {
+  font-size: 25px;
+  font-weight: 800;
+  padding: 5px 12px 32px;
+}
+
+.logo span { color: #22c55e; }
+
+.menu-label {
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  padding: 15px 12px 10px;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  margin: 3px 0;
+  border-radius: 8px;
+  color: #cbd5e1;
+  text-decoration: none;
+  font-size: 13px;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+}
+
+.nav-link:hover,
+.nav-link.active {
+  background: #253349;
+  color: white;
+}
+
+.nav-link.active {
+  border-left: 3px solid #22c55e;
+}
+
+.nav-icon {
+  width: 20px;
+  text-align: center;
+  font-size: 17px;
+}
+
+.sidebar-bottom {
+  margin-top: auto;
+  border-top: 1px solid #334155;
+  padding-top: 18px;
+}
+
+.user-mini {
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #2563eb;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+
+.user-info {
+  min-width: 0;
+}
+
+.user-info strong {
+  display: block;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-info small {
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+/* MAIN */
+
+.main {
+  margin-left: 255px;
+  width: calc(100% - 255px);
+  min-height: 100vh;
+}
+
+.topbar {
+  height: 75px;
+  background: white;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 35px;
+}
+
+.topbar h2 {
+  font-size: 17px;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.org-tag {
+  background: #eff6ff;
+  color: #1d4ed8;
+  padding: 8px 12px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.content {
+  padding: 35px;
+  max-width: 1500px;
+  margin: auto;
+}
+
+.welcome {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.welcome h1 {
+  font-size: 25px;
+  margin-bottom: 8px;
+}
+
+.welcome p {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.primary-btn {
+  border: none;
+  border-radius: 8px;
+  background: var(--blue);
+  color: white;
+  padding: 12px 18px;
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.primary-btn:hover { background: #1d4ed8; }
+
+/* STATS */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 17px;
+  margin-bottom: 28px;
+}
+
+.stat-card {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 22px;
+}
+
+.stat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.stat-icon {
+  width: 39px;
+  height: 39px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 19px;
+}
+
+.blue { background: #eff6ff; }
+.green { background: #f0fdf4; }
+.orange { background: #fff7ed; }
+.purple { background: #faf5ff; }
+
+.stat-card small {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.stat-card h2 {
+  font-size: 29px;
+  margin-top: 5px;
+}
+
+/* PANELS */
+
+.panels {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 20px;
+}
+
+.panel {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 23px;
+  margin-bottom: 20px;
+  min-width: 0;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 22px;
+}
+
+.panel-header h3 {
+  font-size: 15px;
+}
+
+.panel-header a {
+  font-size: 11px;
+  color: var(--blue);
+  text-decoration: none;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  min-width: 430px;
+}
+
+th {
+  text-align: left;
+  color: #94a3b8;
+  font-size: 10px;
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+td {
+  padding: 15px 8px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.status {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 10px;
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.empty {
+  text-align: center;
+  color: #94a3b8;
+  padding: 30px 10px;
+  font-size: 12px;
+}
+
+.quick-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.action {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 17px;
+  text-decoration: none;
+  color: var(--text);
+  transition: .2s;
+}
+
+.action:hover {
+  border-color: var(--blue);
+  background: #f8fbff;
+}
+
+.action span {
+  font-size: 23px;
+  display: block;
+  margin-bottom: 10px;
+}
+
+.action strong {
+  font-size: 12px;
+  display: block;
+}
+
+.action small {
+  display: block;
+  color: #94a3b8;
+  font-size: 10px;
+  margin-top: 5px;
+}
+
+.notice {
+  padding: 13px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 1.6;
+  margin-top: 18px;
+}
+
+.hidden { display: none !important; }
+
+.error-box {
+  background: #fef2f2;
+  color: #b91c1c;
+  padding: 15px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  font-size: 12px;
+}
+
+.loading {
+  color: #64748b;
+  font-size: 13px;
+  padding: 25px 0;
+}
+
+.menu-toggle {
+  display: none;
+  border: none;
+  background: none;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.logout {
+  cursor: pointer;
+}
+
+/* RESPONSIVE */
+
+@media(max-width:1100px) {
+  .stats { grid-template-columns: repeat(2,1fr); }
+  .panels { grid-template-columns: 1fr; }
+}
+
+@media(max-width:700px) {
+  .sidebar {
+    transform: translateX(-100%);
+    transition: .25s;
+  }
+
+  .sidebar.open { transform: translateX(0); }
+
+  .main {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .menu-toggle { display: block; }
+
+  .topbar { padding: 0 17px; }
+
+  .content { padding: 22px 15px; }
+
+  .welcome {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .stats { gap: 10px; }
+
+  .stat-card { padding: 15px; }
+
+  .stat-card h2 { font-size: 24px; }
+
+  .org-tag { display: none; }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<!-- SIDEBAR -->
+
+<aside class="sidebar" id="sidebar">
+
+<div class="logo">Mi<span>Carga</span>.mx</div>
+
+<div class="menu-label">PRINCIPAL</div>
+
+<a href="dashboard.html" class="nav-link active">
+<span class="nav-icon">⌂</span> Inicio
+</a>
+
+<a href="cargas.html" class="nav-link">
+<span class="nav-icon">▦</span> Buscar cargas
+</a>
+
+<div id="transporter-menu">
+<div class="menu-label">TRANSPORTE</div>
+
+<a href="cargas.html" class="nav-link">
+<span class="nav-icon">⌕</span> Oportunidades de carga
+</a>
+
+<a href="vehiculos.html" class="nav-link">
+<span class="nav-icon">🚛</span> Mis vehículos
+</a>
+
+<a href="publicar-vehiculo.html" class="nav-link">
+<span class="nav-icon">＋</span> Publicar vehículo
+</a>
+</div>
+
+<div id="generator-menu">
+<div class="menu-label">GENERACIÓN DE CARGA</div>
+
+<a href="publicar-carga.html" class="nav-link">
+<span class="nav-icon">＋</span> Publicar carga
+</a>
+
+<a href="cargas.html" class="nav-link">
+<span class="nav-icon">▤</span> Mis publicaciones
+</a>
+</div>
+
+<div class="menu-label">GESTIÓN</div>
+
+<a href="#solicitudes" class="nav-link">
+<span class="nav-icon">⇄</span> Cotizaciones
+</a>
+
+<a href="#organization" class="nav-link">
+<span class="nav-icon">▣</span> Mi organización
+</a>
+
+<a href="#members" class="nav-link">
+<span class="nav-icon">♙</span> Usuarios y permisos
+</a>
+
+<div class="sidebar-bottom">
+
+<div class="user-mini">
+<div class="avatar" id="avatar">M</div>
+<div class="user-info">
+<strong id="sidebar-name">Usuario</strong>
+<small id="sidebar-role">Miembro</small>
+</div>
+</div>
+
+<button class="nav-link logout" id="logout">
+<span class="nav-icon">↪</span> Cerrar sesión
+</button>
+
+</div>
+</aside>
+
+<!-- MAIN -->
+
+<main class="main">
+
+<header class="topbar">
+
+<div style="display:flex;align-items:center;gap:15px">
+<button class="menu-toggle" id="menu-toggle">☰</button>
+<h2>Panel de control</h2>
+</div>
+
+<div class="topbar-right">
+<span class="org-tag" id="org-name">Cargando organización...</span>
+</div>
+
+</header>
+
+<div class="content">
+
+<div id="error-message" class="error-box hidden"></div>
+
+<!-- WELCOME -->
+
+<section class="welcome">
+
+<div>
+<h1 id="welcome-title">Bienvenido a MiCarga.mx</h1>
+<p id="welcome-description">Administra tu operación de transporte.</p>
+</div>
+
+<a href="cargas.html" class="primary-btn" id="main-action">
+Explorar plataforma →
+</a>
+
+</section>
+
+<!-- STATS -->
+
+<section class="stats">
+
+<div class="stat-card">
+<div class="stat-head">
+<small id="stat1-label">Cargas activas</small>
+<div class="stat-icon blue">▦</div>
+</div>
+<h2 id="stat1">—</h2>
+</div>
+
+<div class="stat-card">
+<div class="stat-head">
+<small id="stat2-label">Vehículos</small>
+<div class="stat-icon green">🚛</div>
+</div>
+<h2 id="stat2">—</h2>
+</div>
+
+<div class="stat-card">
+<div class="stat-head">
+<small id="stat3-label">Cotizaciones</small>
+<div class="stat-icon orange">⇄</div>
+</div>
+<h2 id="stat3">—</h2>
+</div>
+
+<div class="stat-card">
+<div class="stat-head">
+<small>Usuarios en organización</small>
+<div class="stat-icon purple">♙</div>
+</div>
+<h2 id="stat4">—</h2>
+</div>
+
+</section>
+
+<!-- PANELS -->
+
+<section class="panels">
+
+<div>
+
+<div class="panel">
+<div class="panel-header">
+<h3 id="activity-title">Actividad reciente</h3>
+<a href="cargas.html">Ver catálogo →</a>
+</div>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr id="table-head">
+<th>Origen</th>
+<th>Destino</th>
+<th>Tipo</th>
+<th>Estado</th>
+</tr>
+</thead>
+<tbody id="activity-body">
+<tr><td colspan="4" class="empty">Cargando información...</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<div class="panel" id="organization">
+<div class="panel-header">
+<h3>Mi organización</h3>
+</div>
+
+<p style="font-size:13px;font-weight:700" id="organization-name">Cargando...</p>
+
+<p style="font-size:11px;color:#64748b;margin-top:8px" id="organization-type"></p>
+
+<p style="font-size:11px;color:#64748b;margin-top:8px" id="organization-role"></p>
+
+</div>
+
+</div>
+
+<div>
+
+<div class="panel">
+<div class="panel-header">
+<h3>Accesos rápidos</h3>
+</div>
+
+<div class="quick-actions" id="quick-actions">
+
+<a href="cargas.html" class="action">
+<span>🔎</span>
+<strong>Buscar cargas</strong>
+<small>Explorar oportunidades</small>
+</a>
+
+<a href="publicar-carga.html" class="action" id="action-load">
+<span>📦</span>
+<strong>Publicar carga</strong>
+<small>Solicitar transporte</small>
+</a>
+
+<a href="vehiculos.html" class="action" id="action-vehicles">
+<span>🚛</span>
+<strong>Mis vehículos</strong>
+<small>Administrar unidades</small>
+</a>
+
+<a href="login.html" class="action" id="action-account">
+<span>👤</span>
+<strong>Mi cuenta</strong>
+<small>Administrar acceso</small>
+</a>
+
+</div>
+
+<div class="notice" id="notice">
+Tu información se administra de forma segura mediante Supabase.
+</div>
+</div>
+
+<div class="panel" id="members">
+<div class="panel-header">
+<h3>Equipo de trabajo</h3>
+</div>
+<p style="font-size:12px;color:#64748b;line-height:1.7">
+Los usuarios de tu organización comparten el espacio de trabajo según sus permisos.
+</p>
+<p style="font-size:12px;margin-top:15px">
+Miembros registrados: <strong id="member-count">—</strong>
+</p>
+</div>
+
+</div>
+
+</section>
+
+</div>
+</main>
+</div>
+
+<!-- SUPABASE -->
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+
+<script>
+
+const $ = id => document.getElementById(id);
+
+let currentUser = null;
+let currentOrg = null;
+let currentRole = null;
+
+function showError(message) {
+  const box = $("error-message");
+  box.textContent = message;
+  box.classList.remove("hidden");
+}
+
+function setText(id, value) {
+  $(id).textContent = value ?? "";
+}
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+function statusLabel(status) {
+  const labels = {
+    published: "Publicada",
+    assigned: "Asignada",
+    closed: "Cerrada",
+    draft: "Borrador",
+    available: "Disponible",
+    reserved: "Reservada",
+    inactive: "Inactiva",
+    pending: "Pendiente",
+    accepted: "Aceptada",
+    rejected: "Rechazada"
+  };
+  return labels[status] || status || "—";
+}
+
+async function initializeDashboard() {
+
+  // 1. Verificar sesión
+
+  const { data: sessionData, error: sessionError } =
+    await supabaseClient.auth.getSession();
+
+  if (sessionError) {
+    showError("No fue posible verificar tu sesión.");
+    return;
+  }
+
+  currentUser = sessionData.session?.user;
+
+  if (!currentUser) {
+    window.location.replace("login.html");
+    return;
+  }
+
+  // 2. Consultar perfil
+
+  const { data: profile, error: profileError } =
+    await supabaseClient
+      .from("profiles")
+      .select("*")
+      .eq("id", currentUser.id)
+      .maybeSingle();
+
+  if (profileError) {
+    showError("No fue posible cargar tu perfil: " + profileError.message);
+    return;
+  }
+
+  const userName =
+    profile?.full_name ||
+    currentUser.email ||
+    "Usuario";
+
+  setText("welcome-title", "¡Bienvenido, " + userName + "!");
+  setText("sidebar-name", userName);
+  setText("avatar", userName.charAt(0).toUpperCase());
+
+  // 3. Consultar organizaciones
+
+  const { data: memberships, error: membershipError } =
+    await supabaseClient
+      .from("organization_members")
+      .select(`
+        organization_id,
+        role,
+        organizations (
+          id,
+          name,
+          organization_type,
+          transporter_mode,
+          status
+        )
+      `)
+      .eq("user_id", currentUser.id);
+
+  if (membershipError) {
+    showError("No fue posible consultar tus organizaciones: " + membershipError.message);
+    return;
+  }
+
+  const available = (memberships || []).filter(
+    item =>
+      item.organizations &&
+      item.organizations.status === "active"
+  );
+
+  if (!available.length) {
+    showError(
+      "Tu cuenta todavía no pertenece a una organización. " +
+      "Completa tu registro o solicita que te incorporen a una empresa."
+    );
+    return;
+  }
+
+  // 4. Recuperar última organización utilizada
+
+  const storageKey = "micarga_last_organization_" + currentUser.id;
+
+  const lastOrgId = localStorage.getItem(storageKey);
+
+  let selected = available.find(
+    item => item.organization_id === lastOrgId
+  );
+
+  // Primera organización si aún no existe una selección
+
+  if (!selected) {
+    selected = available[0];
+  }
+
+  currentOrg = selected.organizations;
+  currentRole = selected.role;
+
+  localStorage.setItem(storageKey, currentOrg.id);
+
+  setText("org-name", currentOrg.name);
+  setText("organization-name", currentOrg.name);
+  setText(
+    "organization-type",
+    currentOrg.organization_type === "transportista"
+      ? "Organización transportista"
+      : "Empresa generadora de carga"
+  );
+
+  setText(
+    "organization-role",
+    "Tu rol: " + currentRole
+  );
+
+  setText("sidebar-role", currentRole);
+
+  // 5. Adaptar el menú
+
+  const isTransporter =
+    currentOrg.organization_type === "transportista";
+
+  $("transporter-menu").classList.toggle(
+    "hidden",
+    !isTransporter
+  );
+
+  $("generator-menu").classList.toggle(
+    "hidden",
+    isTransporter
+  );
+
+  setText(
+    "welcome-description",
+    isTransporter
+      ? "Administra tu flota y encuentra nuevas oportunidades de transporte."
+      : "Publica tus cargas y administra tus solicitudes de transporte."
+  );
+
+  $("main-action").href =
+    isTransporter ? "cargas.html" : "publicar-carga.html";
+
+  $("main-action").textContent =
+    isTransporter ? "Buscar cargas →" : "Publicar carga →";
+
+  $("action-load").classList.toggle(
+    "hidden",
+    isTransporter
+  );
+
+  $("action-vehicles").classList.toggle(
+    "hidden",
+    !isTransporter
+  );
+
+  // 6. Cargar indicadores y actividad
+
+  await loadStatistics(isTransporter);
+  await loadActivity(isTransporter);
+  await loadMembers();
+
+}
+
+async function loadStatistics(isTransporter) {
+
+  const orgId = currentOrg.id;
+
+  const queries = isTransporter
+    ? [
+        supabaseClient.from("loads")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "published"),
+
+        supabaseClient.from("vehicles")
+          .select("id", { count: "exact", head: true })
+          .eq("organization_id", orgId)
+          .eq("status", "available"),
+
+        supabaseClient.from("load_requests")
+          .select("id", { count: "exact", head: true })
+          .eq("transporter_organization_id", orgId),
+
+        supabaseClient.from("organization_members")
+          .select("user_id", { count: "exact", head: true })
+          .eq("organization_id", orgId)
+      ]
+    : [
+        supabaseClient.from("loads")
+          .select("id", { count: "exact", head: true })
+          .eq("organization_id", orgId)
+          .eq("status", "published"),
+
+        supabaseClient.from("vehicles")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "available"),
+
+        supabaseClient.from("load_requests")
+          .select("id", { count: "exact", head: true })
+          .in(
+            "load_id",
+            (
+              await supabaseClient
+                .from("loads")
+                .select("id")
+                .eq("organization_id", orgId)
+            ).data?.map(item => item.id) || ["00000000-0000-0000-0000-000000000000"]
+          ),
+
+        supabaseClient.from("organization_members")
+          .select("user_id", { count: "exact", head: true })
+          .eq("organization_id", orgId)
+      ];
+
+  const results = await Promise.all(queries);
+
+  results.forEach((result, index) => {
+    if (result.error) {
+      console.error("Error en indicador " + index, result.error);
+    }
+  });
+
+  setText("stat1", results[0].count ?? "—");
+  setText("stat2", results[1].count ?? "—");
+  setText("stat3", results[2].count ?? "—");
+  setText("stat4", results[3].count ?? "—");
+
+  setText(
+    "stat1-label",
+    isTransporter ? "Cargas disponibles" : "Mis cargas activas"
+  );
+
+  setText(
+    "stat2-label",
+    isTransporter ? "Unidades disponibles" : "Unidades disponibles en plataforma"
+  );
+
+  setText(
+    "stat3-label",
+    isTransporter ? "Mis solicitudes" : "Propuestas recibidas"
+  );
+}
+
+async function loadActivity(isTransporter) {
+
+  const body = $("activity-body");
+
+  if (isTransporter) {
+
+    const { data, error } = await supabaseClient
+      .from("loads")
+      .select("id, origin, destination, vehicle_type, offered_price, loading_date")
+      .eq("status", "published")
+      .order("created_at", { ascending: false })
+      .limit(6);
+
+    if (error) {
+      body.innerHTML =
+        '<tr><td colspan="4" class="empty">Error al cargar cargas.</td></tr>';
+      console.error(error);
+      return;
+    }
+
+    if (!data?.length) {
+      body.innerHTML =
+        '<tr><td colspan="4" class="empty">No hay cargas disponibles.</td></tr>';
+      return;
+    }
+
+    body.innerHTML = data.map(item => `
+      <tr>
+        <td>${escapeHTML(item.origin)}</td>
+        <td>${escapeHTML(item.destination)}</td>
+        <td>${escapeHTML(item.vehicle_type || "General")}</td>
+        <td><span class="status">Disponible</span></td>
+      </tr>
+    `).join("");
+
+  } else {
+
+    const { data, error } = await supabaseClient
+      .from("loads")
+      .select("id, origin, destination, vehicle_type, status")
+      .eq("organization_id", currentOrg.id)
+      .order("created_at", { ascending: false })
+      .limit(6);
+
+    if (error) {
+      body.innerHTML =
+        '<tr><td colspan="4" class="empty">Error al cargar publicaciones.</td></tr>';
+      console.error(error);
+      return;
+    }
+
+    if (!data?.length) {
+      body.innerHTML =
+        '<tr><td colspan="4" class="empty">Todavía no has publicado cargas.</td></tr>';
+      return;
+    }
+
+    body.innerHTML = data.map(item => `
+      <tr>
+        <td>${escapeHTML(item.origin)}</td>
+        <td>${escapeHTML(item.destination)}</td>
+        <td>${escapeHTML(item.vehicle_type || "General")}</td>
+        <td><span class="status">${escapeHTML(statusLabel(item.status))}</span></td>
+      </tr>
+    `).join("");
+  }
+
+}
+
+async function loadMembers() {
+
+  const { count, error } = await supabaseClient
+    .from("organization_members")
+    .select("user_id", { count: "exact", head: true })
+    .eq("organization_id", currentOrg.id);
+
+  if (error) {
+    console.error(error);
+    setText("member-count", "—");
+    return;
+  }
+
+  setText("member-count", count ?? 0);
+}
+
+async function logout() {
+
+  const { error } = await supabaseClient.auth.signOut();
+
+  if (error) {
+    showError("No fue posible cerrar sesión: " + error.message);
+    return;
+  }
+
+  window.location.replace("login.html");
+}
+
+$("logout").addEventListener("click", logout);
+
+$("menu-toggle").addEventListener("click", () => {
+  $("sidebar").classList.toggle("open");
+});
+
+initializeDashboard().catch(error => {
+  console.error(error);
+  showError("Ocurrió un error inesperado al cargar el dashboard.");
+});
+
+</script>
+
+</body>
+</html>
