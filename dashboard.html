@@ -455,6 +455,102 @@ td {
   .org-tag { display: none; }
 }
 
+
+
+/* MI EMPRESA - ADMINISTRACION */
+.management-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.management-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+.management-user { min-width: 0; }
+
+.management-user strong {
+  display: block;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.management-user small {
+  display: block;
+  color: #64748b;
+  font-size: 11px;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+
+.management-actions {
+  display: flex;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.management-btn {
+  border: 0;
+  border-radius: 6px;
+  padding: 8px 11px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.management-btn:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+
+.approve-btn { background: #dcfce7; color: #166534; }
+.reject-btn { background: #fee2e2; color: #991b1b; }
+
+.management-role {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 20px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.management-notice {
+  margin-top: 12px;
+  font-size: 11px;
+  color: #64748b;
+  line-height: 1.6;
+}
+
+.management-message {
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  margin-bottom: 12px;
+}
+
+.management-message.error { background: #fef2f2; color: #991b1b; }
+.management-message.success { background: #dcfce7; color: #166534; }
+
+@media(max-width:700px) {
+  .management-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .management-actions { width: 100%; }
+  .management-btn { flex: 1; }
+}
+
 </style>
 </head>
 
@@ -516,7 +612,11 @@ td {
 <span class="nav-icon">▣</span> Mi organización
 </a>
 
-<a href="#members" class="nav-link">
+<a href="#access-requests" class="nav-link" id="requests-nav">
+<span class="nav-icon">⇄</span> Solicitudes de acceso
+</a>
+
+<a href="#members" class="nav-link" id="members-nav">
 <span class="nav-icon">♙</span> Usuarios y permisos
 </a>
 
@@ -695,15 +795,31 @@ Tu información se administra de forma segura mediante Supabase.
 </div>
 </div>
 
+<div class="panel" id="access-requests">
+<div class="panel-header">
+<h3>Solicitudes de acceso</h3>
+<span class="management-role" id="pending-count">0 pendientes</span>
+</div>
+<div id="request-message"></div>
+<div id="requests-list" class="management-list">
+<p class="empty">Cargando solicitudes...</p>
+</div>
+<p class="management-notice">
+Las solicitudes aprobadas se incorporan como integrantes de tu organización.
+</p>
+</div>
+
 <div class="panel" id="members">
 <div class="panel-header">
-<h3>Equipo de trabajo</h3>
+<h3>Integrantes de la empresa</h3>
+<span class="management-role" id="member-count">—</span>
 </div>
-<p style="font-size:12px;color:#64748b;line-height:1.7">
-Los usuarios de tu organización comparten el espacio de trabajo según sus permisos.
-</p>
-<p style="font-size:12px;margin-top:15px">
-Miembros registrados: <strong id="member-count">—</strong>
+<div id="members-message"></div>
+<div id="members-list" class="management-list">
+<p class="empty">Cargando integrantes...</p>
+</div>
+<p class="management-notice" id="members-permission-note">
+Los integrantes comparten el espacio de trabajo según sus permisos.
 </p>
 </div>
 
@@ -759,6 +875,7 @@ function statusLabel(status) {
     inactive: "Inactiva",
     pending: "Pendiente",
     accepted: "Aceptada",
+    approved: "Aprobada",
     rejected: "Rechazada"
   };
   return labels[status] || status || "—";
@@ -923,6 +1040,7 @@ async function initializeDashboard() {
   await loadStatistics(isTransporter);
   await loadActivity(isTransporter);
   await loadMembers();
+  await loadCompanyManagement();
 
 }
 
@@ -1083,11 +1201,219 @@ async function loadMembers() {
 
   if (error) {
     console.error(error);
-    setText("member-count", "—");
+    setText("stat4", "—");
     return;
   }
 
-  setText("member-count", count ?? 0);
+  setText("stat4", count ?? 0);
+}
+
+
+function showManagementMessage(elementId, text, type) {
+  const element = $(elementId);
+  if (!element) return;
+
+  element.replaceChildren();
+
+  if (!text) return;
+
+  const message = document.createElement("div");
+  message.className = "management-message " + type;
+  message.textContent = text;
+  element.appendChild(message);
+}
+
+function roleLabel(role) {
+  const labels = {
+    owner: "Propietario",
+    admin: "Administrador",
+    member: "Integrante"
+  };
+  return labels[role] || role || "Sin rol";
+}
+
+async function loadCompanyManagement() {
+  const canManage = ["owner", "admin"].includes(currentRole);
+
+  if (!canManage) {
+    $("access-requests").classList.add("hidden");
+    $("members-list").innerHTML =
+      '<p class="empty">La lista de integrantes está disponible para propietarios y administradores.</p>';
+    $("member-count").textContent = "Restringido";
+    $("members-permission-note").textContent =
+      "No tienes permisos para consultar los datos de otros integrantes.";
+    return;
+  }
+
+  await Promise.all([
+    loadAccessRequests(),
+    loadOrganizationMembers()
+  ]);
+}
+
+async function loadAccessRequests() {
+  const list = $("requests-list");
+  list.innerHTML = '<p class="empty">Cargando solicitudes...</p>';
+
+  const { data, error } = await supabaseClient.rpc(
+    "get_organization_access_requests",
+    { p_org_id: currentOrg.id }
+  );
+
+  if (error) {
+    console.error("Error consultando solicitudes:", error);
+    list.innerHTML =
+      '<p class="empty">No fue posible cargar las solicitudes.</p>';
+    showManagementMessage("request-message", error.message, "error");
+    return;
+  }
+
+  showManagementMessage("request-message", "", "");
+
+  const requests = Array.isArray(data) ? data : [];
+  const pending = requests.filter(item => item.status === "pending");
+
+  $("pending-count").textContent = pending.length + " pendientes";
+
+  if (!requests.length) {
+    list.innerHTML =
+      '<p class="empty">Todavía no hay solicitudes de acceso.</p>';
+    return;
+  }
+
+  list.innerHTML = requests.map(item => {
+    const name = item.full_name || "Nombre no disponible";
+    const email = item.email || "Correo no disponible";
+    const date = item.created_at
+      ? new Date(item.created_at).toLocaleDateString("es-MX")
+      : "";
+
+    const actions = item.status === "pending"
+      ? `
+        <div class="management-actions">
+          <button type="button" class="management-btn approve-btn"
+            data-action="approve" data-id="${escapeHTML(item.id)}">
+            Aprobar
+          </button>
+          <button type="button" class="management-btn reject-btn"
+            data-action="reject" data-id="${escapeHTML(item.id)}">
+            Rechazar
+          </button>
+        </div>`
+      : `<span class="management-role">${escapeHTML(statusLabel(item.status))}</span>`;
+
+    return `
+      <div class="management-item">
+        <div class="management-user">
+          <strong>${escapeHTML(name)}</strong>
+          <small>${escapeHTML(email)}</small>
+          <small>Solicitud: ${escapeHTML(date)}</small>
+        </div>
+        ${actions}
+      </div>`;
+  }).join("");
+
+  list.querySelectorAll("button[data-action]").forEach(button => {
+    button.addEventListener("click", () => {
+      processAccessRequest(button.dataset.id, button.dataset.action, button);
+    });
+  });
+}
+
+async function processAccessRequest(requestId, action, button) {
+  if (!["approve", "reject"].includes(action)) return;
+
+  const confirmation = action === "approve"
+    ? "¿Confirmas que deseas incorporar este usuario a tu organización?"
+    : "¿Confirmas que deseas rechazar esta solicitud?";
+
+  if (!window.confirm(confirmation)) return;
+
+  $("requests-list").querySelectorAll("button").forEach(item => {
+    item.disabled = true;
+  });
+
+  button.textContent = action === "approve" ? "Aprobando..." : "Rechazando...";
+
+  const functionName = action === "approve"
+    ? "approve_organization_access"
+    : "reject_organization_access";
+
+  try {
+    const { data, error } = await supabaseClient.rpc(functionName, {
+      p_request_id: requestId
+    });
+
+    if (error) throw error;
+
+    // La funcion SQL puede devolver JSONB o no devolver filas.
+    if (data && data.status === "error") {
+      throw new Error(data.message || "La solicitud no pudo procesarse.");
+    }
+
+    showManagementMessage(
+      "request-message",
+      action === "approve"
+        ? "Solicitud aprobada. El usuario fue incorporado a la organización."
+        : "La solicitud fue rechazada.",
+      "success"
+    );
+
+    await Promise.all([
+      loadAccessRequests(),
+      loadOrganizationMembers(),
+      loadMembers()
+    ]);
+
+  } catch (error) {
+    console.error("Error procesando solicitud:", error);
+    showManagementMessage(
+      "request-message",
+      error.message || "No fue posible procesar la solicitud.",
+      "error"
+    );
+    await loadAccessRequests();
+  }
+}
+
+async function loadOrganizationMembers() {
+  const list = $("members-list");
+  list.innerHTML = '<p class="empty">Cargando integrantes...</p>';
+
+  const { data, error } = await supabaseClient.rpc(
+    "get_organization_members",
+    { p_org_id: currentOrg.id }
+  );
+
+  if (error) {
+    console.error("Error consultando integrantes:", error);
+    list.innerHTML =
+      '<p class="empty">No fue posible cargar los integrantes.</p>';
+    showManagementMessage("members-message", error.message, "error");
+    return;
+  }
+
+  showManagementMessage("members-message", "", "");
+
+  const members = Array.isArray(data) ? data : [];
+  $("member-count").textContent = members.length + " integrantes";
+
+  if (!members.length) {
+    list.innerHTML =
+      '<p class="empty">No hay integrantes registrados.</p>';
+    return;
+  }
+
+  list.innerHTML = members.map(member => `
+    <div class="management-item">
+      <div class="management-user">
+        <strong>${escapeHTML(member.full_name || "Usuario")}</strong>
+        <small>${escapeHTML(member.email || "")}</small>
+        <small>${escapeHTML(member.phone || "Teléfono no registrado")}</small>
+      </div>
+      <span class="management-role">${escapeHTML(roleLabel(member.role))}</span>
+    </div>
+  `).join("");
 }
 
 async function logout() {
@@ -1106,6 +1432,12 @@ $("logout").addEventListener("click", logout);
 
 $("menu-toggle").addEventListener("click", () => {
   $("sidebar").classList.toggle("open");
+});
+
+document.querySelectorAll('.sidebar a[href^="#"]').forEach(link => {
+  link.addEventListener("click", () => {
+    $("sidebar").classList.remove("open");
+  });
 });
 
 initializeDashboard().catch(error => {
