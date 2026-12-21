@@ -231,143 +231,181 @@
   <script src="js/supabase.js"></script>
 
   <script>
-    const form = document.getElementById('registerForm');
-    const button = document.getElementById('submitButton');
-    const message = document.getElementById('message');
-    const transporterModeBox = document.getElementById('transporterModeBox');
-    const transporterMode = document.getElementById('transporterMode');
 
-    document.querySelectorAll('input[name="accountType"]').forEach(radio => {
-      radio.addEventListener('change', () => {
-        const isTransporter = radio.value === 'transportista' && radio.checked;
-        if (isTransporter) {
-          transporterModeBox.classList.remove('hidden');
-          transporterMode.required = true;
-        } else if (radio.checked) {
-          transporterModeBox.classList.add('hidden');
-          transporterMode.required = false;
-          transporterMode.value = '';
+const form = document.getElementById('registerForm');
+const button = document.getElementById('submitButton');
+const message = document.getElementById('message');
+const transporterModeBox = document.getElementById('transporterModeBox');
+const transporterMode = document.getElementById('transporterMode');
+
+document.querySelectorAll('input[name="accountType"]').forEach(radio => {
+  radio.addEventListener('change', () => {
+    const isTransporter = radio.value === 'transportista' && radio.checked;
+
+    transporterModeBox.classList.toggle('hidden', !isTransporter);
+    transporterMode.required = isTransporter;
+
+    if (!isTransporter) transporterMode.value = '';
+  });
+});
+
+function showMessage(text, type) {
+  message.textContent = text;
+  message.className = 'message ' + type;
+}
+
+function friendlyError(error) {
+  console.error('Registro MiCarga:', error);
+
+  if (error.message?.includes('already registered')) {
+    return 'Este correo ya está registrado. Intenta iniciar sesión.';
+  }
+
+  return error.message || 'No fue posible completar el registro.';
+}
+
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  message.className = 'message';
+
+  const accountType = document.querySelector(
+    'input[name="accountType"]:checked'
+  )?.value;
+
+  const fullName = document.getElementById('fullName').value.trim();
+  const organizationName = document.getElementById('organizationName').value.trim();
+  const taxId = document.getElementById('taxId').value.trim().toUpperCase();
+  const email = document.getElementById('email').value.trim().toLowerCase();
+  const phone = document.getElementById('phone').value.trim();
+  const state = document.getElementById('state').value.trim();
+  const city = document.getElementById('city').value.trim();
+  const password = document.getElementById('password').value;
+  const confirmPassword = document.getElementById('confirmPassword').value;
+  const mode = accountType === 'transportista' ? transporterMode.value : null;
+
+  if (!accountType) {
+    showMessage('Selecciona el tipo de cuenta.', 'error');
+    return;
+  }
+
+  if (accountType === 'transportista' && !mode) {
+    showMessage('Selecciona la modalidad de transportista.', 'error');
+    return;
+  }
+
+  if (password !== confirmPassword) {
+    showMessage('Las contraseñas no coinciden.', 'error');
+    return;
+  }
+
+  if (password.length < 8) {
+    showMessage('La contraseña debe tener al menos 8 caracteres.', 'error');
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = 'Creando cuenta...';
+
+  try {
+    // 1. Crear usuario en Supabase Auth
+    const { data, error } = await supabaseClient.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          full_name: fullName,
+          phone,
+          organization_name: organizationName,
+          organization_type: accountType,
+          transporter_mode: mode,
+          tax_id: taxId,
+          city,
+          state
         }
-      });
+      }
     });
 
-    function showMessage(text, type) {
-      message.textContent = text;
-      message.className = 'message ' + type;
+    if (error) throw error;
+
+    // 2. Comprobar que Supabase haya creado una sesión
+    if (!data.session || !data.user) {
+      showMessage(
+        'La cuenta fue creada, pero no hay una sesión activa. Revisa la configuración de confirmación de correo en Supabase.',
+        'error'
+      );
+      return;
     }
 
-    function normalizeError(error) {
-      if (!error) return 'No fue posible completar el registro.';
-      if (error.message?.includes('already registered')) {
-        return 'Este correo ya está registrado. Intenta iniciar sesión.';
-      }
-      return error.message || 'Ocurrió un error al crear la cuenta.';
+    // 3. Completar el registro empresarial
+    const { data: result, error: setupError } =
+      await supabaseClient.rpc('complete_account_setup');
+
+    if (setupError) throw setupError;
+
+    if (!result || !result.status) {
+      throw new Error('No se recibió una respuesta válida de configuración.');
     }
 
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      message.className = 'message';
+    console.log('Resultado del registro:', result);
 
-      const accountType = document.querySelector('input[name="accountType"]:checked')?.value;
-      const fullName = document.getElementById('fullName').value.trim();
-      const organizationName = document.getElementById('organizationName').value.trim();
-      const taxId = document.getElementById('taxId').value.trim().toUpperCase();
-      const email = document.getElementById('email').value.trim().toLowerCase();
-      const phone = document.getElementById('phone').value.trim();
-      const state = document.getElementById('state').value.trim();
-      const city = document.getElementById('city').value.trim();
-      const password = document.getElementById('password').value;
-      const confirmPassword = document.getElementById('confirmPassword').value;
-      const mode = accountType === 'transportista' ? transporterMode.value : null;
+    // 4. Interpretar el resultado
+    if (result.status === 'organization_created') {
+      showMessage(
+        '¡Cuenta y organización creadas correctamente! Entrando a MiCarga...',
+        'success'
+      );
 
-      if (!accountType) {
-        showMessage('Selecciona el tipo de cuenta.', 'error');
-        return;
-      }
-      if (accountType === 'transportista' && !mode) {
-        showMessage('Selecciona la modalidad de transportista.', 'error');
-        return;
-      }
-      if (password !== confirmPassword) {
-        showMessage('Las contraseñas no coinciden.', 'error');
-        return;
-      }
-      if (password.length < 8) {
-        showMessage('La contraseña debe tener al menos 8 caracteres.', 'error');
-        return;
-      }
+      setTimeout(() => {
+        window.location.replace('dashboard.html');
+      }, 1500);
 
-      button.disabled = true;
-      button.textContent = 'Creando cuenta...';
+      return;
+    }
 
-      try {
-        const { data, error } = await supabaseClient.auth.signUp({
-          email,
-          password,
-          options: {
-            data: {
-              full_name: fullName,
-              phone,
-              organization_name: organizationName,
-              organization_type: accountType,
-              transporter_mode: mode,
-              tax_id: taxId,
-              city,
-              state
-            },
-            emailRedirectTo: window.location.origin + '/login.html'
-          }
-        });
+    if (result.status === 'already_member') {
+      showMessage(
+        'Tu cuenta ya pertenece a una organización. Entrando al panel...',
+        'success'
+      );
 
-        if (error) throw error;
+      setTimeout(() => {
+        window.location.replace('dashboard.html');
+      }, 1500);
 
-        // Si Supabase entrega sesión inmediatamente, creamos la organización.
-        // Si requiere confirmar correo, el login completará este paso.
-        if (data.session && data.user) {
-          const { data: organizationId, error: orgError } =
-            await supabaseClient.rpc('create_organization', {
-              p_name: organizationName,
-              p_type: accountType,
-              p_transporter_mode: mode
-            });
+      return;
+    }
 
-          if (orgError) throw orgError;
+    if (result.status === 'access_requested') {
+      // Cerrar sesión para evitar entrar al dashboard sin autorización.
+      const { error: signOutError } =
+        await supabaseClient.auth.signOut();
 
-          const { error: updateOrgError } = await supabaseClient
-            .from('organizations')
-            .update({ tax_id: taxId, city, state })
-            .eq('id', organizationId);
+      if (signOutError) throw signOutError;
 
-          if (updateOrgError) throw updateOrgError;
+      showMessage(
+        'El RFC ya pertenece a ' +
+        (result.organization_name || 'una empresa registrada') +
+        '. Tu solicitud de acceso quedó registrada. El administrador deberá aprobarla antes de que puedas ingresar.',
+        'success'
+      );
 
-          const { error: profileError } = await supabaseClient
-            .from('profiles')
-            .update({ phone })
-            .eq('id', data.user.id);
+      form.reset();
+      transporterModeBox.classList.add('hidden');
+      transporterMode.required = false;
 
-          if (profileError) throw profileError;
+      return;
+    }
 
-          showMessage('Tu cuenta y organización fueron creadas. Redirigiendo al panel...', 'success');
-          setTimeout(() => window.location.href = 'dashboard.html', 1500);
-        } else {
-          showMessage(
-            'Tu registro fue recibido. Revisa tu correo y confirma tu cuenta. Después inicia sesión: MiCarga.mx terminará de configurar tu organización automáticamente.',
-            'success'
-          );
-          form.reset();
-          transporterModeBox.classList.add('hidden');
-          transporterMode.required = false;
-        }
+    throw new Error('El estado de registro no es reconocido.');
 
-      } catch (error) {
-        console.error('Error de registro:', error);
-        showMessage(normalizeError(error), 'error');
-      } finally {
-        button.disabled = false;
-        button.textContent = 'Crear cuenta';
-      }
-    });
+  } catch (error) {
+    showMessage(friendlyError(error), 'error');
+
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Crear cuenta';
+  }
+});
   </script>
 </body>
 </html>
-
