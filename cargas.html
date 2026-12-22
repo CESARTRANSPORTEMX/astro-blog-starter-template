@@ -10,9 +10,10 @@
 header{background:#fff;box-shadow:0 2px 15px #00000010;position:sticky;top:0;z-index:10}.nav{height:76px;display:flex;align-items:center;justify-content:space-between}.logo{font-size:27px;font-weight:700;color:#0a3d62}.logo span{color:#27ae60}nav{display:flex;gap:22px}nav a{color:#34495e;font-size:14px}
 .hero{background:linear-gradient(135deg,#0a3d62,#1e90ff);color:#fff;padding:55px 0}.hero h1{font-size:36px;margin:0 0 10px}.hero p{margin:0;max-width:760px;line-height:1.7}
 main{padding:35px 0 75px}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:-58px;position:relative}.stat{background:white;padding:20px;border-radius:13px;box-shadow:0 7px 22px #00000012}.stat strong{display:block;color:#1e90ff;font-size:28px}.stat span{font-size:12px;color:#64748b}
-.filters{background:#fff;padding:20px;border:1px solid #e2e8f0;border-radius:14px;margin:28px 0;display:grid;grid-template-columns:repeat(4,1fr) auto;gap:12px;align-items:end}.field label{display:block;font-size:11px;font-weight:600;margin-bottom:6px}.field input,.field select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;font-size:12px}.btn{border:0;border-radius:8px;padding:12px 17px;font:600 12px Poppins;cursor:pointer}.btn-primary{background:#2563eb;color:#fff}
+.filters{background:#fff;padding:20px;border:1px solid #e2e8f0;border-radius:14px;margin:28px 0;display:grid;grid-template-columns:repeat(4,1fr) auto;gap:12px;align-items:end}.field label{display:block;font-size:11px;font-weight:600;margin-bottom:6px}.field input,.field select,.offer-form input,.offer-form textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;font-size:12px}.btn{border:0;border-radius:8px;padding:12px 17px;font:600 12px Poppins;cursor:pointer}.btn-primary{background:#2563eb;color:#fff}.btn-secondary{background:#eaf1fb;color:#164477}.btn:disabled{opacity:.55;cursor:not-allowed}
 .results-head{display:flex;justify-content:space-between;align-items:center;margin:22px 0}.results-head h2{font-size:20px;color:#0a3d62}.muted{font-size:12px;color:#64748b}
-.cards{display:grid;gap:16px}.card{background:white;border:1px solid #e2e8f0;border-radius:14px;padding:22px;box-shadow:0 5px 18px #00000008}.route{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:18px;font-weight:700;color:#0a3d62}.arrow{color:#1e90ff}.meta{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:20px 0}.meta span{display:block;font-size:11px;color:#64748b}.meta strong{font-size:13px}.card-foot{border-top:1px solid #edf0f4;padding-top:14px;display:flex;justify-content:space-between;gap:12px;align-items:center}.price{font-size:19px;font-weight:700;color:#159447}.empty,.error{background:white;padding:28px;border-radius:12px;color:#64748b;text-align:center}.error{color:#991b1b;background:#fee2e2}
+.cards{display:grid;gap:16px}.card{background:white;border:1px solid #e2e8f0;border-radius:14px;padding:22px;box-shadow:0 5px 18px #00000008}.route{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:18px;font-weight:700;color:#0a3d62}.arrow{color:#1e90ff}.meta{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:20px 0}.meta span{display:block;font-size:11px;color:#64748b}.meta strong{font-size:13px}.card-foot{border-top:1px solid #edf0f4;padding-top:14px;display:flex;justify-content:space-between;gap:12px;align-items:center}.price{font-size:19px;font-weight:700;color:#159447}.card-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}.empty,.error,.notice{background:white;padding:28px;border-radius:12px;color:#64748b;text-align:center}.error{color:#991b1b;background:#fee2e2}.notice{padding:12px;text-align:left;font-size:12px;margin:12px 0}
+.modal-backdrop{display:none;position:fixed;inset:0;background:#0f172acc;z-index:100;align-items:center;justify-content:center;padding:18px}.modal-backdrop.open{display:flex}.modal{background:#fff;border-radius:16px;padding:25px;width:min(520px,100%);max-height:90vh;overflow:auto}.modal h2{margin:0 0 8px;color:#0a3d62;font-size:21px}.modal p{font-size:12px;color:#64748b;line-height:1.6}.offer-form{display:grid;gap:13px;margin-top:18px}.offer-form label{display:block;font-size:12px;font-weight:600;margin-bottom:6px}.offer-form textarea{min-height:100px;resize:vertical}.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}.form-message{font-size:12px;padding:10px;border-radius:8px;display:none}.form-message.error{display:block;background:#fee2e2;color:#991b1b}.form-message.success{display:block;background:#dcfce7;color:#166534}
 @media(max-width:850px){.filters{grid-template-columns:repeat(2,1fr)}.meta{grid-template-columns:repeat(2,1fr)}}@media(max-width:600px){nav{gap:9px}nav a{font-size:10px}.hero h1{font-size:27px}.filters{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.meta{grid-template-columns:1fr 1fr}.card-foot{align-items:flex-start;flex-direction:column}}
 </style>
 </head>
@@ -28,47 +29,165 @@ main{padding:35px 0 75px}.stats{display:grid;grid-template-columns:repeat(2,1fr)
 <div class="field"><label for="filter-date">Fecha de carga</label><input id="filter-date" type="date"></div>
 <button class="btn btn-primary" id="apply-filters">Buscar</button>
 </section>
+<div id="account-notice" class="notice" style="display:none"></div>
 <div class="results-head"><h2>Oportunidades de carga</h2><span class="muted" id="result-count">Cargando...</span></div>
 <div class="cards" id="loads-list"><div class="empty">Cargando cargas publicadas...</div></div>
 </main>
+
+<div class="modal-backdrop" id="offer-modal" role="dialog" aria-modal="true" aria-labelledby="offer-title">
+ <div class="modal">
+  <h2 id="offer-title">Enviar oferta de transporte</h2>
+  <p id="offer-route"></p>
+  <form class="offer-form" id="offer-form">
+   <div><label for="offer-price">Tu tarifa propuesta (MXN) *</label><input id="offer-price" type="number" min="1" step="0.01" required placeholder="Ej. 42500"></div>
+   <div><label for="offer-message">Mensaje o condiciones (opcional)</label><textarea id="offer-message" maxlength="1500" placeholder="Indica disponibilidad, condiciones, equipo o comentarios para el generador."></textarea></div>
+   <div id="offer-message-status" class="form-message"></div>
+   <div class="modal-actions"><button type="button" class="btn btn-secondary" id="close-offer">Cancelar</button><button type="submit" class="btn btn-primary" id="submit-offer">Enviar oferta</button></div>
+  </form>
+ </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/supabase.js"></script>
 <script>
 let allLoads=[];
+let currentSession=null;
+let currentTransporterOrg=null;
+let selectedLoad=null;
 const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const fmtDate=value=>value?new Date(value+'T00:00:00').toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'numeric'}):'Por confirmar';
 const money=value=>value==null?'Recibir propuestas':new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',maximumFractionDigits:0}).format(value);
+const $=id=>document.getElementById(id);
+
+async function getTransporterOrganization(userId){
+ const {data,error}=await supabaseClient.from('organization_members')
+  .select('organization_id,role,organizations(id,name,organization_type,transporter_mode,status)')
+  .eq('user_id',userId);
+ if(error){console.error('No se pudo consultar la organización:',error);return null;}
+ const memberships=(data||[]).filter(x=>x.organizations && x.organizations.organization_type==='transportista' && x.organizations.status!=='suspended');
+ if(!memberships.length)return null;
+ const savedKey='micarga_last_organization_'+userId;
+ const savedId=localStorage.getItem(savedKey);
+ const chosen=memberships.find(x=>x.organization_id===savedId)||memberships[0];
+ localStorage.setItem(savedKey,chosen.organization_id);
+ return {...chosen.organizations,role:chosen.role};
+}
+
+async function initializeAccount(){
+ const {data,error}=await supabaseClient.auth.getSession();
+ if(error){console.error(error);return;}
+ currentSession=data.session;
+ if(!currentSession){
+  $('account-notice').style.display='block';
+  $('account-notice').textContent='Puedes consultar las cargas publicadas. Para enviar una oferta, inicia sesión con una cuenta transportista.';
+  return;
+ }
+ currentTransporterOrg=await getTransporterOrganization(currentSession.user.id);
+ if(currentTransporterOrg){
+  $('account-notice').style.display='block';
+  $('account-notice').textContent='Estás participando como '+currentTransporterOrg.name+'. Puedes enviar ofertas desde las cargas disponibles.';
+ }else{
+  $('account-notice').style.display='block';
+  $('account-notice').textContent='Tu cuenta no tiene una organización transportista activa. Puedes consultar las cargas, pero para ofertar necesitas pertenecer a una organización transportista.';
+ }
+}
+
 async function loadPublishedLoads(){
- const list=document.getElementById('loads-list');
- const {data,error}=await supabaseClient.from('loads').select('id,origin,destination,cargo_type,vehicle_type,weight,offered_price,loading_date,description,created_at').eq('status','published').order('created_at',{ascending:false});
+ const list=$('loads-list');
+ const {data,error}=await supabaseClient.from('loads').select('id,organization_id,origin,destination,cargo_type,vehicle_type,weight,offered_price,loading_date,description,created_at').eq('status','published').order('created_at',{ascending:false});
  if(error){console.error(error);list.innerHTML='<div class="error">No se pudieron cargar las cargas: '+esc(error.message)+'</div>';return;}
  allLoads=data||[];
- document.getElementById('active-count').textContent=allLoads.length;
- document.getElementById('route-count').textContent=new Set(allLoads.map(x=>x.origin+'>'+x.destination)).size;
+ $('active-count').textContent=allLoads.length;
+ $('route-count').textContent=new Set(allLoads.map(x=>x.origin+'>'+x.destination)).size;
  renderLoads(allLoads);
 }
 function renderLoads(items){
- document.getElementById('result-count').textContent=items.length+' resultados';
- const list=document.getElementById('loads-list');
+ $('result-count').textContent=items.length+' resultados';
+ const list=$('loads-list');
  if(!items.length){list.innerHTML='<div class="empty">No hay cargas publicadas que coincidan con tu búsqueda.</div>';return;}
- list.innerHTML=items.map(load=>`
- <article class="card">
-  <div class="route"><span>${esc(load.origin)}</span><span class="arrow">→</span><span>${esc(load.destination)}</span></div>
-  <div class="meta">
-   <div><span>Mercancía</span><strong>${esc(load.cargo_type)}</strong></div>
-   <div><span>Unidad requerida</span><strong>${esc(load.vehicle_type)}</strong></div>
-   <div><span>Peso</span><strong>${esc(load.weight)} toneladas</strong></div>
-   <div><span>Fecha de carga</span><strong>${esc(fmtDate(load.loading_date))}</strong></div>
-  </div>
-  <div class="card-foot"><span class="muted">${esc((load.description||'').slice(0,180))}${(load.description||'').length>180?'…':''}</span><strong class="price">${esc(money(load.offered_price))}</strong></div>
- </article>`).join('');
+ list.innerHTML=items.map(load=>{
+  const canOffer=!!currentTransporterOrg && currentTransporterOrg.id!==load.organization_id;
+  const action=canOffer
+   ? `<button class="btn btn-primary" data-offer="${esc(load.id)}">Enviar oferta</button>`
+   : currentSession
+     ? '<button class="btn btn-secondary" disabled title="Se requiere una organización transportista distinta al generador">No disponible para ofertar</button>'
+     : '<a class="btn btn-primary" href="login.html">Iniciar sesión para ofertar</a>';
+  return `<article class="card">
+   <div class="route"><span>${esc(load.origin)}</span><span class="arrow">→</span><span>${esc(load.destination)}</span></div>
+   <div class="meta">
+    <div><span>Mercancía</span><strong>${esc(load.cargo_type)}</strong></div>
+    <div><span>Unidad requerida</span><strong>${esc(load.vehicle_type)}</strong></div>
+    <div><span>Peso</span><strong>${load.weight==null?'No especificado':esc(load.weight)+' toneladas'}</strong></div>
+    <div><span>Fecha de carga</span><strong>${esc(fmtDate(load.loading_date))}</strong></div>
+   </div>
+   <div class="card-foot"><span class="muted">${esc((load.description||'').slice(0,180))}${(load.description||'').length>180?'…':''}</span><strong class="price">${esc(money(load.offered_price))}</strong></div>
+   <div class="card-actions">${action}</div>
+  </article>`;
+ }).join('');
+ list.querySelectorAll('[data-offer]').forEach(button=>button.addEventListener('click',()=>openOffer(button.dataset.offer)));
 }
-document.getElementById('apply-filters').addEventListener('click',()=>{
- const origin=document.getElementById('filter-origin').value.trim().toLowerCase();
- const destination=document.getElementById('filter-destination').value.trim().toLowerCase();
- const vehicle=document.getElementById('filter-vehicle').value;
- const date=document.getElementById('filter-date').value;
- renderLoads(allLoads.filter(x=>(!origin||x.origin.toLowerCase().includes(origin))&&(!destination||x.destination.toLowerCase().includes(destination))&&(!vehicle||x.vehicle_type===vehicle)&&(!date||x.loading_date===date)));
+function applyFilters(){
+ const origin=$('filter-origin').value.trim().toLowerCase();
+ const destination=$('filter-destination').value.trim().toLowerCase();
+ const vehicle=$('filter-vehicle').value;
+ const date=$('filter-date').value;
+ renderLoads(allLoads.filter(x=>(!origin||(x.origin||'').toLowerCase().includes(origin))&&(!destination||(x.destination||'').toLowerCase().includes(destination))&&(!vehicle||x.vehicle_type===vehicle)&&(!date||x.loading_date===date)));
+}
+function openOffer(loadId){
+ selectedLoad=allLoads.find(x=>x.id===loadId);
+ if(!selectedLoad)return;
+ if(!currentSession){window.location.href='login.html';return;}
+ if(!currentTransporterOrg){alert('Necesitas pertenecer a una organización transportista para enviar ofertas.');return;}
+ if(currentTransporterOrg.id===selectedLoad.organization_id){alert('No puedes ofertar por una carga publicada por tu propia organización.');return;}
+ $('offer-route').textContent=selectedLoad.origin+' → '+selectedLoad.destination;
+ $('offer-price').value='';
+ $('offer-message').value='';
+ $('offer-message-status').className='form-message';
+ $('offer-message-status').textContent='';
+ $('offer-modal').classList.add('open');
+}
+function closeOffer(){$('offer-modal').classList.remove('open');selectedLoad=null;}
+$('close-offer').addEventListener('click',closeOffer);
+$('offer-modal').addEventListener('click',event=>{if(event.target===$('offer-modal'))closeOffer();});
+$('apply-filters').addEventListener('click',applyFilters);
+
+$('offer-form').addEventListener('submit',async event=>{
+ event.preventDefault();
+ if(!selectedLoad||!currentSession||!currentTransporterOrg)return;
+ const price=Number($('offer-price').value);
+ const message=$('offer-message').value.trim();
+ const submit=$('submit-offer');
+ const status=$('offer-message-status');
+ if(!Number.isFinite(price)||price<=0){status.textContent='Ingresa una tarifa mayor a cero.';status.className='form-message error';return;}
+ submit.disabled=true;submit.textContent='Enviando...';
+ try{
+  const {data:existing,error:checkError}=await supabaseClient.from('load_requests')
+   .select('id,status').eq('load_id',selectedLoad.id)
+   .eq('transporter_organization_id',currentTransporterOrg.id);
+  if(checkError)throw checkError;
+  if((existing||[]).some(x=>['pending','accepted'].includes(x.status))){
+   throw new Error('Tu organización ya tiene una oferta pendiente o aceptada para esta carga.');
+  }
+  const {error}=await supabaseClient.from('load_requests').insert({
+   load_id:selectedLoad.id,
+   transporter_organization_id:currentTransporterOrg.id,
+   created_by:currentSession.user.id,
+   proposed_price:price,
+   message:message||null,
+   status:'pending'
+  });
+  if(error)throw error;
+  status.textContent='¡Oferta enviada! El generador de carga podrá revisarla.';
+  status.className='form-message success';
+  submit.textContent='Oferta enviada';
+  setTimeout(closeOffer,1400);
+ }catch(error){
+  console.error('Error enviando oferta:',error);
+  status.textContent=error.message||'No fue posible enviar la oferta. Intenta nuevamente.';
+  status.className='form-message error';
+  submit.disabled=false;submit.textContent='Enviar oferta';
+ }
 });
-loadPublishedLoads();
+
+(async()=>{await initializeAccount();await loadPublishedLoads();})();
 </script>
 </body></html>
