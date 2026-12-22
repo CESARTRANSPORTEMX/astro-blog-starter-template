@@ -539,6 +539,19 @@ td {
   margin-bottom: 12px;
 }
 
+
+.offer-list { display:flex; flex-direction:column; gap:12px; }
+.offer-item { border:1px solid var(--border); border-radius:10px; padding:15px; }
+.offer-top { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+.offer-route { font-size:13px; font-weight:700; color:var(--text); }
+.offer-meta { color:#64748b; font-size:11px; margin-top:6px; line-height:1.6; }
+.offer-price { font-size:16px; font-weight:800; color:#166534; white-space:nowrap; }
+.offer-message { margin-top:10px; padding:10px; background:#f8fafc; border-radius:7px; color:#475569; font-size:11px; line-height:1.5; }
+.offer-status { display:inline-block; margin-top:10px; padding:5px 9px; border-radius:20px; font-size:10px; font-weight:700; background:#fef3c7; color:#92400e; }
+.offer-status.accepted { background:#dcfce7; color:#166534; }
+.offer-status.rejected { background:#fee2e2; color:#991b1b; }
+.offer-status.withdrawn { background:#e5e7eb; color:#475569; }
+
 .management-message.error { background: #fef2f2; color: #991b1b; }
 .management-message.success { background: #dcfce7; color: #166534; }
 
@@ -608,7 +621,7 @@ td {
 <div class="menu-label">GESTIÓN</div>
 
 <a href="#solicitudes" class="nav-link">
-<span class="nav-icon">⇄</span> Cotizaciones
+<span class="nav-icon">⇄</span> Mis cotizaciones
 </a>
 
 <a href="#organization" class="nav-link">
@@ -706,7 +719,7 @@ Explorar plataforma →
 
 <div class="stat-card">
 <div class="stat-head">
-<small>Usuarios en organización</small>
+<small id="stat4-label">Propuestas aceptadas</small>
 <div class="stat-icon purple">♙</div>
 </div>
 <h2 id="stat4">—</h2>
@@ -741,6 +754,17 @@ Explorar plataforma →
 </tbody>
 </table>
 </div>
+</div>
+
+<div class="panel" id="solicitudes">
+  <div class="panel-header">
+    <h3>Mis cotizaciones enviadas</h3>
+    <span class="management-role" id="offers-count">—</span>
+  </div>
+  <div id="offers-message"></div>
+  <div id="offers-list" class="offer-list">
+    <p class="empty">Cargando cotizaciones...</p>
+  </div>
 </div>
 
 <div class="panel" id="organization">
@@ -1036,7 +1060,7 @@ async function initializeDashboard() {
 
   await loadStatistics(isTransporter);
   await loadActivity(isTransporter);
-  await loadMembers();
+  await loadSentOffers();
   await loadCompanyManagement();
 
 }
@@ -1060,9 +1084,10 @@ async function loadStatistics(isTransporter) {
           .select("id", { count: "exact", head: true })
           .eq("transporter_organization_id", orgId),
 
-        supabaseClient.from("organization_members")
-          .select("user_id", { count: "exact", head: true })
-          .eq("organization_id", orgId)
+        supabaseClient.from("load_requests")
+          .select("id", { count: "exact", head: true })
+          .eq("transporter_organization_id", orgId)
+          .eq("status", "accepted")
       ]
     : [
         supabaseClient.from("loads")
@@ -1116,7 +1141,12 @@ async function loadStatistics(isTransporter) {
 
   setText(
     "stat3-label",
-    isTransporter ? "Mis solicitudes" : "Propuestas recibidas"
+    isTransporter ? "Ofertas enviadas" : "Propuestas recibidas"
+  );
+
+  setText(
+    "stat4-label",
+    isTransporter ? "Ofertas aceptadas" : "Usuarios en organización"
   );
 }
 
@@ -1187,6 +1217,89 @@ async function loadActivity(isTransporter) {
     `).join("");
   }
 
+}
+
+
+async function loadSentOffers() {
+  const list = $("offers-list");
+  const countLabel = $("offers-count");
+  if (!list || !currentOrg) return;
+
+  list.innerHTML = '<p class="empty">Cargando cotizaciones...</p>';
+
+  const { data: offers, error: offersError } = await supabaseClient
+    .from("load_requests")
+    .select("id, load_id, proposed_price, message, status, created_at")
+    .eq("transporter_organization_id", currentOrg.id)
+    .order("created_at", { ascending: false })
+    .limit(30);
+
+  if (offersError) {
+    console.error("Error cargando cotizaciones:", offersError);
+    countLabel.textContent = "Error";
+    list.innerHTML = '<p class="empty">No fue posible consultar tus cotizaciones. Revisa los permisos de lectura de load_requests en Supabase.</p>';
+    return;
+  }
+
+  const rows = offers || [];
+  countLabel.textContent = rows.length + (rows.length === 1 ? " oferta" : " ofertas");
+
+  if (!rows.length) {
+    list.innerHTML = '<p class="empty">Todavía no has enviado cotizaciones. Explora las cargas disponibles para comenzar.</p>';
+    return;
+  }
+
+  const loadIds = [...new Set(rows.map(item => item.load_id).filter(Boolean))];
+  let loadsById = {};
+
+  if (loadIds.length) {
+    const { data: loads, error: loadsError } = await supabaseClient
+      .from("loads")
+      .select("id, origin, destination, vehicle_type, cargo_type, loading_date, status")
+      .in("id", loadIds);
+
+    if (loadsError) {
+      console.error("Error consultando cargas de las cotizaciones:", loadsError);
+    } else {
+      loadsById = Object.fromEntries((loads || []).map(load => [load.id, load]));
+    }
+  }
+
+  const money = value => value === null || value === undefined
+    ? "Sin precio"
+    : new Intl.NumberFormat("es-MX", { style:"currency", currency:"MXN", maximumFractionDigits:2 }).format(Number(value));
+
+  const statusClass = status => ({
+    accepted:"accepted",
+    rejected:"rejected",
+    withdrawn:"withdrawn"
+  }[status] || "");
+
+  list.innerHTML = rows.map(offer => {
+    const load = loadsById[offer.load_id];
+    const route = load
+      ? `${escapeHTML(load.origin || "Origen no disponible")} → ${escapeHTML(load.destination || "Destino no disponible")}`
+      : "Detalle de carga no disponible";
+    const details = load
+      ? [load.vehicle_type || load.cargo_type, load.loading_date ? "Carga: " + new Date(load.loading_date + "T00:00:00").toLocaleDateString("es-MX") : ""].filter(Boolean).map(escapeHTML).join(" · ")
+      : "La carga pudo cambiar de estado o ya no está visible para tu cuenta.";
+    const date = offer.created_at ? new Date(offer.created_at).toLocaleString("es-MX") : "";
+    const message = offer.message
+      ? `<div class="offer-message">${escapeHTML(offer.message)}</div>`
+      : "";
+    return `
+      <article class="offer-item">
+        <div class="offer-top">
+          <div>
+            <div class="offer-route">${route}</div>
+            <div class="offer-meta">${details}${date ? "<br>Enviada: " + escapeHTML(date) : ""}</div>
+          </div>
+          <div class="offer-price">${money(offer.proposed_price)}</div>
+        </div>
+        ${message}
+        <span class="offer-status ${statusClass(offer.status)}">${escapeHTML(statusLabel(offer.status))}</span>
+      </article>`;
+  }).join("");
 }
 
 async function loadMembers() {
