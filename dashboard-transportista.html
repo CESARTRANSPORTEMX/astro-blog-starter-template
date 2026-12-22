@@ -552,6 +552,26 @@ td {
 .offer-status.rejected { background:#fee2e2; color:#991b1b; }
 .offer-status.withdrawn { background:#e5e7eb; color:#475569; }
 
+.offer-history { border-top:1px solid var(--border); margin-top:12px; padding-top:11px; display:flex; flex-direction:column; gap:8px; }
+.offer-history-item { background:#f8fafc; border-radius:8px; padding:10px; font-size:11px; line-height:1.6; }
+.offer-history-item strong { display:block; font-size:11px; }
+.offer-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.offer-btn { border:0; border-radius:7px; padding:9px 12px; font-size:11px; font-weight:700; cursor:pointer; }
+.offer-btn:disabled { opacity:.55; cursor:wait; }
+.offer-accept { background:#dcfce7; color:#166534; }
+.offer-reject { background:#fee2e2; color:#991b1b; }
+.offer-counter { background:#dbeafe; color:#1d4ed8; }
+.offer-waiting { margin-top:10px; color:#92400e; background:#fffbeb; border-radius:7px; padding:10px; font-size:11px; }
+.counter-modal { position:fixed; inset:0; z-index:50; background:rgba(15,23,42,.58); display:none; align-items:center; justify-content:center; padding:18px; }
+.counter-modal.open { display:flex; }
+.counter-box { width:min(100%,460px); background:white; border-radius:13px; padding:22px; box-shadow:0 20px 60px rgba(0,0,0,.2); }
+.counter-box h3 { font-size:17px; margin-bottom:8px; }
+.counter-box p { font-size:12px; color:#64748b; margin-bottom:15px; line-height:1.5; }
+.counter-box label { display:block; font-size:11px; font-weight:700; margin:12px 0 6px; }
+.counter-box input, .counter-box textarea { width:100%; border:1px solid var(--border); border-radius:7px; padding:11px; font:inherit; font-size:13px; }
+.counter-box textarea { min-height:85px; resize:vertical; }
+.counter-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
+
 .management-message.error { background: #fef2f2; color: #991b1b; }
 .management-message.success { background: #dcfce7; color: #166534; }
 
@@ -858,6 +878,24 @@ Los integrantes comparten el espacio de trabajo según sus permisos.
 </main>
 </div>
 
+<!-- MODAL DE CONTRAOFERTA -->
+<div class="counter-modal" id="counter-modal" role="dialog" aria-modal="true" aria-labelledby="counter-title">
+  <div class="counter-box">
+    <h3 id="counter-title">Enviar contraoferta</h3>
+    <p>Indica tu nuevo precio y agrega un mensaje para la empresa generadora.</p>
+    <form id="counter-form">
+      <label for="counter-price">Precio propuesto (MXN)</label>
+      <input id="counter-price" type="number" min="0.01" step="0.01" required placeholder="Ej. 49500">
+      <label for="counter-message">Mensaje (opcional)</label>
+      <textarea id="counter-message" maxlength="1000" placeholder="Condiciones, tiempos o comentarios..."></textarea>
+      <div class="counter-actions">
+        <button type="button" class="management-btn" id="cancel-counter">Cancelar</button>
+        <button type="submit" class="primary-btn" id="send-counter">Enviar contraoferta</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- SUPABASE -->
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -889,6 +927,25 @@ function escapeHTML(value) {
     '"': "&quot;",
     "'": "&#39;"
   })[char]);
+}
+
+function negotiationStateLabel(state) {
+  const labels = {
+    waiting_generator: "Esperando respuesta del generador",
+    waiting_transporter: "Pendiente de tu respuesta",
+    accepted: "Aceptada",
+    rejected: "Rechazada",
+    withdrawn: "Retirada"
+  };
+  return labels[state] || state || "—";
+}
+
+function moneyLabel(value) {
+  return new Intl.NumberFormat("es-MX", {
+    style: "currency",
+    currency: "MXN",
+    maximumFractionDigits: 2
+  }).format(Number(value || 0));
 }
 
 function statusLabel(status) {
@@ -1220,6 +1277,8 @@ async function loadActivity(isTransporter) {
 }
 
 
+let activeCounterRequestId = null;
+
 async function loadSentOffers() {
   const list = $("offers-list");
   const countLabel = $("offers-count");
@@ -1229,7 +1288,7 @@ async function loadSentOffers() {
 
   const { data: offers, error: offersError } = await supabaseClient
     .from("load_requests")
-    .select("id, load_id, proposed_price, message, status, created_at")
+    .select("id, load_id, proposed_price, message, status, negotiation_state, negotiation_round, created_at")
     .eq("transporter_organization_id", currentOrg.id)
     .order("created_at", { ascending: false })
     .limit(30);
@@ -1255,7 +1314,7 @@ async function loadSentOffers() {
   if (loadIds.length) {
     const { data: loads, error: loadsError } = await supabaseClient
       .from("loads")
-      .select("id, origin, destination, vehicle_type, cargo_type, loading_date, status")
+      .select("id, organization_id, origin, destination, vehicle_type, cargo_type, loading_date, status")
       .in("id", loadIds);
 
     if (loadsError) {
@@ -1265,18 +1324,34 @@ async function loadSentOffers() {
     }
   }
 
-  const money = value => value === null || value === undefined
-    ? "Sin precio"
-    : new Intl.NumberFormat("es-MX", { style:"currency", currency:"MXN", maximumFractionDigits:2 }).format(Number(value));
+  const generatorOrgIds = [...new Set(Object.values(loadsById).map(load => load.organization_id).filter(Boolean))];
+  let generatorNames = {};
+  if (generatorOrgIds.length) {
+    const { data: orgs, error: orgError } = await supabaseClient
+      .from("organizations")
+      .select("id, name")
+      .in("id", generatorOrgIds);
+    if (orgError) console.error("Error consultando empresas generadoras:", orgError);
+    generatorNames = Object.fromEntries((orgs || []).map(org => [org.id, org.name]));
+  }
 
-  const statusClass = status => ({
-    accepted:"accepted",
-    rejected:"rejected",
-    withdrawn:"withdrawn"
-  }[status] || "");
+  const requestIds = rows.map(item => item.id);
+  const { data: historyRows, error: historyError } = await supabaseClient
+    .from("load_request_messages")
+    .select("id, load_request_id, sender_user_id, sender_organization_id, sender_side, proposed_price, message, created_at")
+    .in("load_request_id", requestIds)
+    .order("created_at", { ascending: true });
+
+  if (historyError) {
+    console.error("Error consultando historial de negociación:", historyError);
+  }
+  const history = historyRows || [];
 
   list.innerHTML = rows.map(offer => {
     const load = loadsById[offer.load_id];
+    const generatorName = load
+      ? (generatorNames[load.organization_id] || "Empresa generadora")
+      : "Empresa generadora";
     const route = load
       ? `${escapeHTML(load.origin || "Origen no disponible")} → ${escapeHTML(load.destination || "Destino no disponible")}`
       : "Detalle de carga no disponible";
@@ -1284,23 +1359,172 @@ async function loadSentOffers() {
       ? [load.vehicle_type || load.cargo_type, load.loading_date ? "Carga: " + new Date(load.loading_date + "T00:00:00").toLocaleDateString("es-MX") : ""].filter(Boolean).map(escapeHTML).join(" · ")
       : "La carga pudo cambiar de estado o ya no está visible para tu cuenta.";
     const date = offer.created_at ? new Date(offer.created_at).toLocaleString("es-MX") : "";
-    const message = offer.message
-      ? `<div class="offer-message">${escapeHTML(offer.message)}</div>`
-      : "";
+    const state = offer.negotiation_state || "waiting_generator";
+    const offerHistory = history.filter(item => item.load_request_id === offer.id);
+
+    const historyHtml = [
+      `<div class="offer-history-item">
+        <strong>Oferta inicial · Tu empresa</strong>
+        Precio: ${escapeHTML(moneyLabel(offer.proposed_price))}
+        ${offer.message ? `<br>${escapeHTML(offer.message)}` : ""}
+        ${date ? `<br><span style="color:#64748b">${escapeHTML(date)}</span>` : ""}
+      </div>`,
+      ...offerHistory.map(item => {
+        const sender = item.sender_side === "generator" ? generatorName : "Tu empresa";
+        const itemDate = item.created_at ? new Date(item.created_at).toLocaleString("es-MX") : "";
+        return `<div class="offer-history-item">
+          <strong>Contraoferta · ${escapeHTML(sender)}</strong>
+          Precio: ${escapeHTML(moneyLabel(item.proposed_price))}
+          ${item.message ? `<br>${escapeHTML(item.message)}` : ""}
+          ${itemDate ? `<br><span style="color:#64748b">${escapeHTML(itemDate)}</span>` : ""}
+        </div>`;
+      })
+    ].join("");
+
+    let actionsHtml = "";
+    if (offer.status === "pending" && state === "waiting_transporter") {
+      actionsHtml = `
+        <div class="offer-actions">
+          <button type="button" class="offer-btn offer-accept" data-offer-action="accept" data-id="${escapeHTML(offer.id)}">Aceptar</button>
+          <button type="button" class="offer-btn offer-reject" data-offer-action="reject" data-id="${escapeHTML(offer.id)}">Rechazar</button>
+          <button type="button" class="offer-btn offer-counter" data-offer-action="counteroffer" data-id="${escapeHTML(offer.id)}">Contraofertar</button>
+        </div>`;
+    } else if (offer.status === "pending") {
+      actionsHtml = `<div class="offer-waiting">${escapeHTML(negotiationStateLabel(state))}</div>`;
+    } else {
+      actionsHtml = `<div class="offer-waiting">Cotización ${escapeHTML(statusLabel(offer.status).toLowerCase())}.</div>`;
+    }
+
     return `
       <article class="offer-item">
         <div class="offer-top">
           <div>
             <div class="offer-route">${route}</div>
-            <div class="offer-meta">${details}${date ? "<br>Enviada: " + escapeHTML(date) : ""}</div>
+            <div class="offer-meta">
+              Empresa generadora: ${escapeHTML(generatorName)}<br>
+              ${details}${date ? "<br>Enviada: " + escapeHTML(date) : ""}
+              <br>Ronda de negociación: ${escapeHTML(offer.negotiation_round ?? 0)}
+            </div>
           </div>
-          <div class="offer-price">${money(offer.proposed_price)}</div>
+          <div class="offer-price">${escapeHTML(moneyLabel(offer.proposed_price))}</div>
         </div>
-        ${message}
-        <span class="offer-status ${statusClass(offer.status)}">${escapeHTML(statusLabel(offer.status))}</span>
+        <div class="offer-history">
+          <strong style="font-size:11px">Historial de negociación</strong>
+          ${historyHtml}
+        </div>
+        ${actionsHtml}
       </article>`;
   }).join("");
+
+  list.querySelectorAll("button[data-offer-action]").forEach(button => {
+    button.addEventListener("click", () => {
+      handleTransporterOfferAction(button.dataset.id, button.dataset.offerAction, button);
+    });
+  });
 }
+
+async function handleTransporterOfferAction(requestId, action, button) {
+  if (action === "counteroffer") {
+    activeCounterRequestId = requestId;
+    $("counter-price").value = "";
+    $("counter-message").value = "";
+    $("counter-modal").classList.add("open");
+    $("counter-price").focus();
+    return;
+  }
+
+  const confirmation = action === "accept"
+    ? "¿Confirmas que deseas aceptar la contraoferta del generador?"
+    : "¿Confirmas que deseas rechazar la contraoferta del generador?";
+
+  if (!window.confirm(confirmation)) return;
+  await submitTransporterNegotiation(requestId, action, null, null, button);
+}
+
+async function submitTransporterNegotiation(requestId, action, price, message, button) {
+  if (button) {
+    button.disabled = true;
+    button.textContent = action === "accept" ? "Aceptando..." : "Procesando...";
+  }
+
+  try {
+    const { data, error } = await supabaseClient.rpc("respond_to_load_request", {
+      p_request_id: requestId,
+      p_action: action,
+      p_price: price,
+      p_message: message
+    });
+
+    if (error) throw error;
+    if (data?.success === false) {
+      throw new Error(data.message || "No fue posible procesar la respuesta.");
+    }
+
+    showManagementMessage(
+      "offers-message",
+      data?.message || "Tu respuesta se registró correctamente.",
+      "success"
+    );
+
+    await Promise.all([
+      loadSentOffers(),
+      loadStatistics(true)
+    ]);
+  } catch (error) {
+    console.error("Error procesando negociación:", error);
+    showManagementMessage(
+      "offers-message",
+      error.message || "No fue posible procesar la negociación.",
+      "error"
+    );
+    if (button) {
+      button.disabled = false;
+      button.textContent = action === "accept" ? "Aceptar" : "Rechazar";
+    }
+  }
+}
+
+$("counter-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!activeCounterRequestId) return;
+
+  const price = Number($("counter-price").value);
+  const message = $("counter-message").value.trim();
+
+  if (!Number.isFinite(price) || price <= 0) {
+    showManagementMessage("offers-message", "Ingresa un precio mayor a cero.", "error");
+    return;
+  }
+
+  const submitButton = $("send-counter");
+  submitButton.disabled = true;
+  submitButton.textContent = "Enviando...";
+
+  await submitTransporterNegotiation(
+    activeCounterRequestId,
+    "counteroffer",
+    price,
+    message,
+    null
+  );
+
+  submitButton.disabled = false;
+  submitButton.textContent = "Enviar contraoferta";
+  $("counter-modal").classList.remove("open");
+  activeCounterRequestId = null;
+});
+
+$("cancel-counter").addEventListener("click", () => {
+  $("counter-modal").classList.remove("open");
+  activeCounterRequestId = null;
+});
+
+$("counter-modal").addEventListener("click", event => {
+  if (event.target === $("counter-modal")) {
+    $("counter-modal").classList.remove("open");
+    activeCounterRequestId = null;
+  }
+});
 
 async function loadMembers() {
 
