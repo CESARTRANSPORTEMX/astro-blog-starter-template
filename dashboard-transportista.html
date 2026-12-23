@@ -598,6 +598,20 @@ td {
 
 #generator-menu { display:none !important; }
 #action-load { display:none !important; }
+
+.service-tracking { margin-top:14px; padding:13px; border:1px solid var(--border); border-radius:9px; background:#fff; }
+.tracking-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+.tracking-current { font-size:12px; font-weight:800; color:#166534; }
+.tracking-timeline { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
+.tracking-event { border-left:3px solid #22c55e; padding:7px 10px; background:#f8fafc; border-radius:0 7px 7px 0; font-size:11px; line-height:1.5; }
+.tracking-event small { display:block; color:#64748b; margin-top:3px; }
+.tracking-controls { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; margin-top:12px; }
+.tracking-controls textarea { width:100%; min-height:56px; padding:9px; border:1px solid var(--border); border-radius:7px; font:inherit; font-size:11px; resize:vertical; }
+.tracking-btn { border:0; border-radius:7px; padding:10px 13px; background:#2563eb; color:white; font-size:11px; font-weight:700; cursor:pointer; }
+.tracking-btn:disabled { opacity:.55; cursor:wait; }
+.tracking-note { font-size:11px; color:#64748b; margin-top:8px; }
+@media(max-width:600px) { .tracking-controls { grid-template-columns:1fr; } }
+
 </style>
 </head>
 
@@ -808,6 +822,16 @@ Explorar plataforma →
     <p class="empty">Cargando servicios asignados...</p>
   </div>
   <p class="management-notice">Los datos de recolección y entrega solo están disponibles para tu organización cuando el generador acepta tu cotización.</p>
+</div>
+
+<div class="panel" id="completed-services">
+  <div class="panel-header">
+    <h3>Historial de servicios completados</h3>
+    <span class="management-role" id="completed-services-count">0 servicios</span>
+  </div>
+  <div id="completed-services-list" class="service-list">
+    <p class="empty">Los servicios finalizados aparecerán aquí.</p>
+  </div>
 </div>
 
 <div class="panel" id="organization">
@@ -1551,14 +1575,82 @@ $("counter-modal").addEventListener("click", event => {
 });
 
 
+const SERVICE_STAGES = [
+  ["assigned", "Servicio asignado"],
+  ["vehicle_assigned", "Unidad y operador asignados"],
+  ["en_route_pickup", "En camino a recolección"],
+  ["loaded", "Mercancía recolectada"],
+  ["in_transit", "En tránsito a destino"],
+  ["delivered", "Mercancía entregada"],
+  ["completed", "Servicio finalizado"]
+];
+
+function serviceStageLabel(status) {
+  return SERVICE_STAGES.find(stage => stage[0] === status)?.[1] || status || "Sin actualización";
+}
+
+function renderServiceTracking(requestId, events, canUpdate) {
+  const history = events || [];
+  const latest = history[history.length - 1];
+  const nextStage = SERVICE_STAGES[SERVICE_STAGES.findIndex(stage => stage[0] === (latest?.status || "assigned")) + 1];
+  const historyHtml = history.length
+    ? history.slice().reverse().map(event => `
+        <div class="tracking-event">
+          <strong>${escapeHTML(serviceStageLabel(event.status))}</strong>
+          ${event.note ? `<div>${escapeHTML(event.note)}</div>` : ""}
+          <small>${event.created_at ? new Date(event.created_at).toLocaleString("es-MX") : ""}</small>
+        </div>`).join("")
+    : '<p class="tracking-note">Aún no hay movimientos registrados.</p>';
+
+  const controls = canUpdate && nextStage ? `
+    <div class="tracking-controls">
+      <textarea id="tracking-note-${escapeHTML(requestId)}" maxlength="1000" placeholder="Nota del movimiento (opcional)"></textarea>
+      <button class="tracking-btn" type="button" data-track-request="${escapeHTML(requestId)}" data-next-status="${escapeHTML(nextStage[0])}">Avanzar: ${escapeHTML(nextStage[1])}</button>
+    </div>` : (canUpdate
+      ? '<p class="tracking-note">Este servicio está finalizado. Consulta su bitácora en el histórico.</p>'
+      : "");
+
+  return `
+    <section class="service-tracking">
+      <div class="tracking-head">
+        <strong style="font-size:12px">Seguimiento del servicio</strong>
+        <span class="tracking-current">${escapeHTML(serviceStageLabel(latest?.status || "assigned"))}</span>
+      </div>
+      <div class="tracking-timeline">${historyHtml}</div>
+      ${controls}
+    </section>`;
+}
+
+async function updateServiceTracking(requestId, nextStatus, button) {
+  const noteEl = document.getElementById(`tracking-note-${requestId}`);
+  const note = noteEl?.value?.trim() || null;
+  button.disabled = true;
+  const originalText = button.textContent;
+  button.textContent = "Actualizando...";
+  const { error } = await supabaseClient.rpc("update_load_service_status", {
+    p_load_request_id: requestId,
+    p_status: nextStatus,
+    p_note: note
+  });
+  if (error) {
+    console.error("Error actualizando seguimiento:", error);
+    showManagementMessage("assigned-services-message", error.message, "error");
+    button.disabled = false;
+    button.textContent = originalText;
+    return;
+  }
+  await loadAssignedServices();
+}
+
 async function loadAssignedServices() {
   const list = $("assigned-services-list");
+  const completedList = $("completed-services-list");
   const count = $("assigned-services-count");
+  const completedCount = $("completed-services-count");
   if (!list || !currentOrg) return;
 
   list.innerHTML = '<p class="empty">Consultando servicios asignados...</p>';
 
-  // Solo cotizaciones aceptadas de la organización transportista autenticada.
   const { data: acceptedOffers, error: offersError } = await supabaseClient
     .from("load_requests")
     .select("id, load_id, agreed_price, proposed_price, updated_at")
@@ -1575,99 +1667,85 @@ async function loadAssignedServices() {
   }
 
   const offers = acceptedOffers || [];
-  count.textContent = offers.length + (offers.length === 1 ? " servicio" : " servicios");
-
   if (!offers.length) {
-    list.innerHTML = '<p class="empty">Todavía no tienes servicios asignados. Cuando una empresa generadora acepte tu cotización, aparecerán aquí.</p>';
-    showManagementMessage("assigned-services-message", "", "");
+    count.textContent = "0 servicios";
+    completedCount.textContent = "0 servicios";
+    list.innerHTML = '<p class="empty">Todavía no tienes servicios asignados.</p>';
+    completedList.innerHTML = '<p class="empty">Todavía no tienes servicios completados.</p>';
     return;
   }
 
   const loadIds = [...new Set(offers.map(item => item.load_id).filter(Boolean))];
-
-  const [{ data: loads, error: loadsError }, { data: details, error: detailsError }] =
+  const [{ data: loads, error: loadsError }, { data: details, error: detailsError }, trackingResults] =
     await Promise.all([
-      supabaseClient
-        .from("loads")
+      supabaseClient.from("loads")
         .select("id, organization_id, origin, destination, cargo_type, vehicle_type, weight, loading_date, status")
         .in("id", loadIds),
-      supabaseClient
-        .from("load_operational_details")
+      supabaseClient.from("load_operational_details")
         .select("load_id, pickup_address, pickup_contact_name, pickup_contact_phone, pickup_time, pickup_reference, pickup_instructions, delivery_address, delivery_contact_name, delivery_contact_phone, delivery_time, delivery_reference, delivery_instructions, reference_number, required_documents, operational_notes")
-        .in("load_id", loadIds)
+        .in("load_id", loadIds),
+      Promise.all(offers.map(async offer => {
+        const { data, error } = await supabaseClient.rpc("get_load_service_tracking", {
+          p_load_request_id: offer.id
+        });
+        return { requestId: offer.id, events: error ? [] : (Array.isArray(data) ? data : (data ? [data] : [])), error };
+      }))
     ]);
 
-  if (loadsError) {
-    console.error("Error consultando cargas asignadas:", loadsError);
-    list.innerHTML = '<p class="empty">No fue posible cargar los datos generales de tus servicios.</p>';
-    showManagementMessage("assigned-services-message", loadsError.message, "error");
-    return;
-  }
-
-  if (detailsError) {
-    console.error("Error consultando datos operativos privados:", detailsError);
-    list.innerHTML = '<p class="empty">No fue posible consultar los datos operativos. Verifica la política RLS de load_operational_details.</p>';
-    showManagementMessage("assigned-services-message", detailsError.message, "error");
+  if (loadsError || detailsError) {
+    const err = loadsError || detailsError;
+    list.innerHTML = '<p class="empty">No fue posible consultar los datos de los servicios.</p>';
+    showManagementMessage("assigned-services-message", err.message, "error");
     return;
   }
 
   const loadsById = Object.fromEntries((loads || []).map(item => [item.id, item]));
   const detailsByLoadId = Object.fromEntries((details || []).map(item => [item.load_id, item]));
-
-  // Obtener el contacto de cada generador mediante una función RPC con autorización.
+  const trackingByRequestId = Object.fromEntries(trackingResults.map(item => [item.requestId, item.events]));
   const contactResults = await Promise.all(loadIds.map(async loadId => {
     const { data, error } = await supabaseClient.rpc("get_assigned_load_contact", { p_load_id: loadId });
-    if (error) {
-      console.error("Error consultando contacto del generador:", loadId, error);
-      return [loadId, null];
-    }
+    if (error) return [loadId, null];
     const contact = Array.isArray(data) ? data[0] : data;
     return [loadId, contact || null];
   }));
   const contactsByLoadId = Object.fromEntries(contactResults);
 
-  list.innerHTML = offers.map(offer => {
+  const activeCards = [];
+  const completedCards = [];
+
+  offers.forEach(offer => {
     const load = loadsById[offer.load_id];
     const detail = detailsByLoadId[offer.load_id];
+    const events = trackingByRequestId[offer.id] || [];
+    const latest = events[events.length - 1];
+    const isCompleted = latest?.status === "completed";
 
     if (!load) {
-      return `<article class="service-card"><h4>Servicio asignado</h4><p class="offer-meta">No fue posible consultar la carga vinculada. Revisa los permisos de lectura.</p></article>`;
+      activeCards.push(`<article class="service-card"><h4>Servicio asignado</h4><p class="offer-meta">No fue posible consultar la carga vinculada. Revisa los permisos de lectura.</p></article>`);
+      return;
     }
 
     const agreedPrice = offer.agreed_price ?? offer.proposed_price;
     const generatorContact = contactsByLoadId[offer.load_id];
-    const date = load.loading_date
-      ? new Date(load.loading_date + "T00:00:00").toLocaleDateString("es-MX")
-      : "No especificada";
-
-    const field = (label, value) =>
-      `<p><strong>${escapeHTML(label)}:</strong> ${escapeHTML(value || "No proporcionado")}</p>`;
-
+    const date = load.loading_date ? new Date(load.loading_date + "T00:00:00").toLocaleDateString("es-MX") : "No especificada";
+    const field = (label, value) => `<p><strong>${escapeHTML(label)}:</strong> ${escapeHTML(value || "No proporcionado")}</p>`;
     const pickupHtml = detail ? [
-      field("Domicilio", detail.pickup_address),
-      field("Contacto", detail.pickup_contact_name),
-      field("Teléfono", detail.pickup_contact_phone),
-      field("Horario", detail.pickup_time),
-      field("Referencia", detail.pickup_reference),
-      field("Instrucciones", detail.pickup_instructions)
-    ].join("") : '<p>El generador todavía no ha registrado los datos de recolección.</p>';
-
+      field("Domicilio", detail.pickup_address), field("Contacto", detail.pickup_contact_name),
+      field("Teléfono", detail.pickup_contact_phone), field("Horario", detail.pickup_time),
+      field("Referencia", detail.pickup_reference), field("Instrucciones", detail.pickup_instructions)
+    ].join("") : "<p>El generador todavía no ha registrado los datos de recolección.</p>";
     const deliveryHtml = detail ? [
-      field("Domicilio", detail.delivery_address),
-      field("Contacto", detail.delivery_contact_name),
-      field("Teléfono", detail.delivery_contact_phone),
-      field("Horario", detail.delivery_time),
-      field("Referencia", detail.delivery_reference),
-      field("Instrucciones", detail.delivery_instructions)
-    ].join("") : '<p>El generador todavía no ha registrado los datos de entrega.</p>';
-
+      field("Domicilio", detail.delivery_address), field("Contacto", detail.delivery_contact_name),
+      field("Teléfono", detail.delivery_contact_phone), field("Horario", detail.delivery_time),
+      field("Referencia", detail.delivery_reference), field("Instrucciones", detail.delivery_instructions)
+    ].join("") : "<p>El generador todavía no ha registrado los datos de entrega.</p>";
     const extrasHtml = detail ? [
       field("Referencia / embarque", detail.reference_number),
       field("Documentación requerida", detail.required_documents),
       field("Observaciones", detail.operational_notes)
     ].join("") : "";
 
-    return `
+    const card = `
       <article class="service-card">
         <div class="offer-top">
           <div>
@@ -1681,29 +1759,30 @@ async function loadAssignedServices() {
           </div>
           <div class="service-price">${escapeHTML(moneyLabel(agreedPrice))}</div>
         </div>
+        ${renderServiceTracking(offer.id, events, !isCompleted)}
         <section class="service-block" style="margin-top:12px">
           <h5>Contacto de la empresa generadora</h5>
           ${generatorContact ? [
-            field("Empresa", generatorContact.organization_name),
-            field("Contacto", generatorContact.contact_name),
-            field("Teléfono", generatorContact.contact_phone),
-            field("Correo", generatorContact.contact_email)
-          ].join("") : '<p>Contacto no disponible. Verifica la función de consulta del contacto del generador.</p>'}
+            field("Empresa", generatorContact.organization_name), field("Contacto", generatorContact.contact_name),
+            field("Teléfono", generatorContact.contact_phone), field("Correo", generatorContact.contact_email)
+          ].join("") : "<p>Contacto no disponible.</p>"}
         </section>
         <div class="service-grid">
-          <section class="service-block">
-            <h5>Datos de recolección</h5>
-            ${pickupHtml}
-          </section>
-          <section class="service-block">
-            <h5>Datos de entrega</h5>
-            ${deliveryHtml}
-          </section>
+          <section class="service-block"><h5>Datos de recolección</h5>${pickupHtml}</section>
+          <section class="service-block"><h5>Datos de entrega</h5>${deliveryHtml}</section>
         </div>
         ${extrasHtml ? `<section class="service-block" style="margin-top:12px"><h5>Referencias y observaciones</h5>${extrasHtml}</section>` : ""}
       </article>`;
-  }).join("");
+    (isCompleted ? completedCards : activeCards).push(card);
+  });
 
+  count.textContent = `${activeCards.length} activos`;
+  completedCount.textContent = `${completedCards.length} completados`;
+  list.innerHTML = activeCards.length ? activeCards.join("") : '<p class="empty">No tienes servicios activos. Los servicios finalizados se conservan en el histórico.</p>';
+  completedList.innerHTML = completedCards.length ? completedCards.join("") : '<p class="empty">Todavía no tienes servicios completados.</p>';
+  list.querySelectorAll("button[data-track-request]").forEach(button => {
+    button.addEventListener("click", () => updateServiceTracking(button.dataset.trackRequest, button.dataset.nextStatus, button));
+  });
   showManagementMessage("assigned-services-message", "", "");
 }
 
