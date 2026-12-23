@@ -51,6 +51,36 @@
       </div>
     </section>
     <section class="panel">
+      <h2>Datos de recolección</h2><p class="help">Estos datos serán privados y solo podrán consultarlos tu empresa y el transportista que gane la carga.</p>
+      <div class="grid">
+        <div class="field full"><label for="pickup_address">Domicilio completo de recolección *</label><input id="pickup_address" required maxlength="500" placeholder="Calle, número, colonia, parque industrial, ciudad y referencias"></div>
+        <div class="field"><label for="pickup_contact_name">Nombre del contacto *</label><input id="pickup_contact_name" required maxlength="160" placeholder="Nombre de quien entrega"></div>
+        <div class="field"><label for="pickup_contact_phone">Teléfono del contacto *</label><input id="pickup_contact_phone" type="tel" required maxlength="30" placeholder="Ej. 6641234567"></div>
+        <div class="field"><label for="pickup_time">Horario de recolección</label><input id="pickup_time" maxlength="160" placeholder="Ej. Lunes a viernes, 8:00 a 16:00"></div>
+        <div class="field"><label for="pickup_reference">Referencia de recolección</label><input id="pickup_reference" maxlength="160" placeholder="Andén, acceso, número de cita"></div>
+        <div class="field full"><label for="pickup_instructions">Instrucciones de recolección</label><textarea id="pickup_instructions" maxlength="2000" placeholder="Requisitos de acceso, equipo de seguridad, documentos, maniobras, etc."></textarea></div>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Datos de entrega</h2><p class="help">La información de entrega también permanecerá oculta hasta que exista una cotización aceptada.</p>
+      <div class="grid">
+        <div class="field full"><label for="delivery_address">Domicilio completo de entrega *</label><input id="delivery_address" required maxlength="500" placeholder="Calle, número, colonia, parque industrial, ciudad y referencias"></div>
+        <div class="field"><label for="delivery_contact_name">Nombre del contacto *</label><input id="delivery_contact_name" required maxlength="160" placeholder="Nombre de quien recibe"></div>
+        <div class="field"><label for="delivery_contact_phone">Teléfono del contacto *</label><input id="delivery_contact_phone" type="tel" required maxlength="30" placeholder="Ej. 8181234567"></div>
+        <div class="field"><label for="delivery_time">Horario de recepción</label><input id="delivery_time" maxlength="160" placeholder="Ej. Lunes a viernes, 9:00 a 17:00"></div>
+        <div class="field"><label for="delivery_reference">Referencia de entrega</label><input id="delivery_reference" maxlength="160" placeholder="Andén, acceso, número de cita"></div>
+        <div class="field full"><label for="delivery_instructions">Instrucciones de entrega</label><textarea id="delivery_instructions" maxlength="2000" placeholder="Requisitos de acceso, documentos, maniobras y condiciones de descarga."></textarea></div>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Referencias y observaciones operativas</h2>
+      <div class="grid">
+        <div class="field"><label for="reference_number">Referencia / orden de compra / embarque</label><input id="reference_number" maxlength="160" placeholder="Número de referencia"></div>
+        <div class="field"><label for="required_documents">Documentación requerida</label><input id="required_documents" maxlength="500" placeholder="Ej. Carta porte, cita, factura, sello"></div>
+        <div class="field full"><label for="operational_notes">Observaciones adicionales</label><textarea id="operational_notes" maxlength="2000" placeholder="Cualquier otra condición necesaria para realizar el servicio."></textarea></div>
+      </div>
+    </section>
+    <section class="panel">
       <h2>Requisitos de transporte</h2>
       <div class="grid">
         <div class="field"><label for="vehicle_type">Unidad requerida *</label>
@@ -118,11 +148,31 @@ $('load-form').addEventListener('submit',async event=>{
     status:'published'
   };
   try{
-    const {data,error}=await supabaseClient.from('loads').insert(payload).select('id').single();
+    const operationalDetails={
+      pickup_address:$('pickup_address').value.trim(),
+      pickup_contact_name:$('pickup_contact_name').value.trim(),
+      pickup_contact_phone:$('pickup_contact_phone').value.trim(),
+      pickup_time:$('pickup_time').value.trim()||null,
+      pickup_reference:$('pickup_reference').value.trim()||null,
+      pickup_instructions:$('pickup_instructions').value.trim()||null,
+      delivery_address:$('delivery_address').value.trim(),
+      delivery_contact_name:$('delivery_contact_name').value.trim(),
+      delivery_contact_phone:$('delivery_contact_phone').value.trim(),
+      delivery_time:$('delivery_time').value.trim()||null,
+      delivery_reference:$('delivery_reference').value.trim()||null,
+      delivery_instructions:$('delivery_instructions').value.trim()||null,
+      reference_number:$('reference_number').value.trim()||null,
+      required_documents:$('required_documents').value.trim()||null,
+      operational_notes:$('operational_notes').value.trim()||null
+    };
+    const {data:createdLoadId,error}=await supabaseClient.rpc('create_load_with_operational_details',{
+      p_load:payload,
+      p_details:operationalDetails
+    });
     if(error)throw error;
-    showNotice('¡Carga publicada correctamente! Ya está disponible para transportistas.','success');
     $('load-form').reset();
-    if(data?.id){const folio='MC-'+data.id.slice(0,8).toUpperCase();showNotice('¡Carga publicada! Folio: '+folio+'. Ya está disponible para transportistas.','success');}
+    const folio='MC-'+String(createdLoadId).slice(0,8).toUpperCase();
+    showNotice('¡Carga publicada correctamente! Folio: '+folio+'. Los datos de recolección y entrega permanecerán privados hasta aceptar una cotización.','success');
   }catch(error){
     console.error('Error publicando carga:',error);
     showNotice(error.message||'No fue posible publicar la carga.','error');
