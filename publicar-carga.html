@@ -75,6 +75,15 @@
         <p class="help">Esta información NO será visible en el catálogo público ni para transportistas que solamente envíen cotizaciones. MiCarga.mx la compartirá únicamente con el transportista que tú, como generador de carga, asignes al servicio al aceptar su cotización.</p>
       </div>
       <div class="private-subsection">
+        <h3>Contacto de la empresa generadora</h3>
+        <p class="help">Opcional. Si no registras otro contacto, MiCarga.mx mostrará a la persona que publicó la carga.</p>
+        <div class="grid">
+          <div class="field"><label for="generator_contact_name">Nombre del contacto operativo</label><input id="generator_contact_name" maxlength="160" placeholder="Nombre de quien coordina el servicio"></div>
+          <div class="field"><label for="generator_contact_phone">Teléfono del contacto</label><input id="generator_contact_phone" type="tel" maxlength="30" placeholder="Ej. 6641234567"></div>
+          <div class="field full"><label for="generator_contact_email">Correo electrónico</label><input id="generator_contact_email" type="email" maxlength="254" placeholder="contacto@empresa.com"></div>
+        </div>
+      </div>
+      <div class="private-subsection">
 
       <h3>Datos de recolección</h3><p class="help">Domicilio exacto, persona responsable y condiciones para recoger la mercancía.</p>
       <div class="grid">
@@ -184,6 +193,18 @@ $('load-form').addEventListener('submit',async event=>{
       p_details:operationalDetails
     });
     if(error)throw error;
+    const contactName=$('generator_contact_name').value.trim()||null;
+    const contactPhone=$('generator_contact_phone').value.trim()||null;
+    const contactEmail=$('generator_contact_email').value.trim()||null;
+    if(contactName||contactPhone||contactEmail){
+      const {error:contactError}=await supabaseClient.rpc('set_load_generator_contact',{
+        p_load_id:createdLoadId,
+        p_contact_name:contactName,
+        p_contact_phone:contactPhone,
+        p_contact_email:contactEmail
+      });
+      if(contactError)throw new Error('La carga se creó, pero no se pudo guardar el contacto del generador: '+contactError.message);
+    }
     $('load-form').reset();
     const folio='MC-'+String(createdLoadId).slice(0,8).toUpperCase();
     showNotice('¡Carga publicada correctamente! Folio: '+folio+'. Los datos operativos son confidenciales y solo se compartirán con el transportista que asignes al aceptar su cotización.','success');
