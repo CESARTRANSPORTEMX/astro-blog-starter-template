@@ -572,6 +572,17 @@ td {
 .counter-box textarea { min-height:85px; resize:vertical; }
 .counter-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
 
+
+.service-list { display:flex; flex-direction:column; gap:14px; }
+.service-card { border:1px solid #bbf7d0; background:#fbfffc; border-radius:10px; padding:16px; }
+.service-card h4 { font-size:14px; margin-bottom:8px; }
+.service-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:14px; }
+.service-block { background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:12px; min-width:0; }
+.service-block h5 { font-size:11px; margin-bottom:8px; color:#166534; text-transform:uppercase; letter-spacing:.4px; }
+.service-block p { font-size:11px; line-height:1.7; overflow-wrap:anywhere; color:#334155; }
+.service-price { color:#166534; font-size:16px; font-weight:800; }
+@media(max-width:700px) { .service-grid { grid-template-columns:1fr; } }
+
 .management-message.error { background: #fef2f2; color: #991b1b; }
 .management-message.success { background: #dcfce7; color: #166534; }
 
@@ -785,6 +796,18 @@ Explorar plataforma →
   <div id="offers-list" class="offer-list">
     <p class="empty">Cargando cotizaciones...</p>
   </div>
+</div>
+
+<div class="panel" id="assigned-services">
+  <div class="panel-header">
+    <h3>Mis servicios asignados</h3>
+    <span class="management-role" id="assigned-services-count">—</span>
+  </div>
+  <div id="assigned-services-message"></div>
+  <div id="assigned-services-list" class="service-list">
+    <p class="empty">Cargando servicios asignados...</p>
+  </div>
+  <p class="management-notice">Los datos de recolección y entrega solo están disponibles para tu organización cuando el generador acepta tu cotización.</p>
 </div>
 
 <div class="panel" id="organization">
@@ -1118,6 +1141,7 @@ async function initializeDashboard() {
   await loadStatistics(isTransporter);
   await loadActivity(isTransporter);
   await loadSentOffers();
+  await loadAssignedServices();
   await loadCompanyManagement();
 
 }
@@ -1525,6 +1549,142 @@ $("counter-modal").addEventListener("click", event => {
     activeCounterRequestId = null;
   }
 });
+
+
+async function loadAssignedServices() {
+  const list = $("assigned-services-list");
+  const count = $("assigned-services-count");
+  if (!list || !currentOrg) return;
+
+  list.innerHTML = '<p class="empty">Consultando servicios asignados...</p>';
+
+  // Solo cotizaciones aceptadas de la organización transportista autenticada.
+  const { data: acceptedOffers, error: offersError } = await supabaseClient
+    .from("load_requests")
+    .select("id, load_id, agreed_price, proposed_price, updated_at")
+    .eq("transporter_organization_id", currentOrg.id)
+    .eq("status", "accepted")
+    .order("updated_at", { ascending: false });
+
+  if (offersError) {
+    console.error("Error consultando servicios aceptados:", offersError);
+    count.textContent = "Error";
+    list.innerHTML = '<p class="empty">No fue posible consultar tus servicios asignados.</p>';
+    showManagementMessage("assigned-services-message", offersError.message, "error");
+    return;
+  }
+
+  const offers = acceptedOffers || [];
+  count.textContent = offers.length + (offers.length === 1 ? " servicio" : " servicios");
+
+  if (!offers.length) {
+    list.innerHTML = '<p class="empty">Todavía no tienes servicios asignados. Cuando una empresa generadora acepte tu cotización, aparecerán aquí.</p>';
+    showManagementMessage("assigned-services-message", "", "");
+    return;
+  }
+
+  const loadIds = [...new Set(offers.map(item => item.load_id).filter(Boolean))];
+
+  const [{ data: loads, error: loadsError }, { data: details, error: detailsError }] =
+    await Promise.all([
+      supabaseClient
+        .from("loads")
+        .select("id, organization_id, origin, destination, cargo_type, vehicle_type, weight, loading_date, status")
+        .in("id", loadIds),
+      supabaseClient
+        .from("load_operational_details")
+        .select("load_id, pickup_address, pickup_contact_name, pickup_contact_phone, pickup_time, pickup_reference, pickup_instructions, delivery_address, delivery_contact_name, delivery_contact_phone, delivery_time, delivery_reference, delivery_instructions, reference_number, required_documents, operational_notes")
+        .in("load_id", loadIds)
+    ]);
+
+  if (loadsError) {
+    console.error("Error consultando cargas asignadas:", loadsError);
+    list.innerHTML = '<p class="empty">No fue posible cargar los datos generales de tus servicios.</p>';
+    showManagementMessage("assigned-services-message", loadsError.message, "error");
+    return;
+  }
+
+  if (detailsError) {
+    console.error("Error consultando datos operativos privados:", detailsError);
+    list.innerHTML = '<p class="empty">No fue posible consultar los datos operativos. Verifica la política RLS de load_operational_details.</p>';
+    showManagementMessage("assigned-services-message", detailsError.message, "error");
+    return;
+  }
+
+  const loadsById = Object.fromEntries((loads || []).map(item => [item.id, item]));
+  const detailsByLoadId = Object.fromEntries((details || []).map(item => [item.load_id, item]));
+
+  list.innerHTML = offers.map(offer => {
+    const load = loadsById[offer.load_id];
+    const detail = detailsByLoadId[offer.load_id];
+
+    if (!load) {
+      return `<article class="service-card"><h4>Servicio asignado</h4><p class="offer-meta">No fue posible consultar la carga vinculada. Revisa los permisos de lectura.</p></article>`;
+    }
+
+    const agreedPrice = offer.agreed_price ?? offer.proposed_price;
+    const date = load.loading_date
+      ? new Date(load.loading_date + "T00:00:00").toLocaleDateString("es-MX")
+      : "No especificada";
+
+    const field = (label, value) =>
+      `<p><strong>${escapeHTML(label)}:</strong> ${escapeHTML(value || "No proporcionado")}</p>`;
+
+    const pickupHtml = detail ? [
+      field("Domicilio", detail.pickup_address),
+      field("Contacto", detail.pickup_contact_name),
+      field("Teléfono", detail.pickup_contact_phone),
+      field("Horario", detail.pickup_time),
+      field("Referencia", detail.pickup_reference),
+      field("Instrucciones", detail.pickup_instructions)
+    ].join("") : '<p>El generador todavía no ha registrado los datos de recolección.</p>';
+
+    const deliveryHtml = detail ? [
+      field("Domicilio", detail.delivery_address),
+      field("Contacto", detail.delivery_contact_name),
+      field("Teléfono", detail.delivery_contact_phone),
+      field("Horario", detail.delivery_time),
+      field("Referencia", detail.delivery_reference),
+      field("Instrucciones", detail.delivery_instructions)
+    ].join("") : '<p>El generador todavía no ha registrado los datos de entrega.</p>';
+
+    const extrasHtml = detail ? [
+      field("Referencia / embarque", detail.reference_number),
+      field("Documentación requerida", detail.required_documents),
+      field("Observaciones", detail.operational_notes)
+    ].join("") : "";
+
+    return `
+      <article class="service-card">
+        <div class="offer-top">
+          <div>
+            <h4>${escapeHTML(load.origin)} → ${escapeHTML(load.destination)}</h4>
+            <div class="offer-meta">
+              ${escapeHTML(load.cargo_type || "Mercancía no especificada")} ·
+              ${escapeHTML(load.vehicle_type || "Unidad no especificada")} ·
+              ${escapeHTML(load.weight ?? "—")} toneladas<br>
+              Fecha de carga: ${escapeHTML(date)}
+            </div>
+          </div>
+          <div class="service-price">${escapeHTML(moneyLabel(agreedPrice))}</div>
+        </div>
+        <div class="service-grid">
+          <section class="service-block">
+            <h5>Datos de recolección</h5>
+            ${pickupHtml}
+          </section>
+          <section class="service-block">
+            <h5>Datos de entrega</h5>
+            ${deliveryHtml}
+          </section>
+        </div>
+        ${extrasHtml ? `<section class="service-block" style="margin-top:12px"><h5>Referencias y observaciones</h5>${extrasHtml}</section>` : ""}
+      </article>`;
+  }).join("");
+
+  showManagementMessage("assigned-services-message", "", "");
+}
+
 
 async function loadMembers() {
 
