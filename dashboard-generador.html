@@ -640,6 +640,24 @@ td {
 
 #transporter-menu { display:none !important; }
 #action-vehicles { display:none !important; }
+
+.service-list { display:flex; flex-direction:column; gap:14px; }
+.service-card { border:1px solid #bbf7d0; background:#fbfffc; border-radius:10px; padding:16px; }
+.service-card h4 { font-size:14px; margin-bottom:8px; }
+.service-price { color:#166534; font-size:16px; font-weight:800; white-space:nowrap; }
+.service-tracking { margin-top:14px; padding:13px; border:1px solid var(--border); border-radius:9px; background:#fff; }
+.tracking-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+.tracking-current { font-size:12px; font-weight:800; color:#166534; }
+.tracking-timeline { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
+.tracking-event { border-left:3px solid #22c55e; padding:7px 10px; background:#f8fafc; border-radius:0 7px 7px 0; font-size:11px; line-height:1.5; }
+.tracking-event small { display:block; color:#64748b; margin-top:3px; }
+.tracking-controls { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; margin-top:12px; }
+.tracking-controls textarea { width:100%; min-height:56px; padding:9px; border:1px solid var(--border); border-radius:7px; font:inherit; font-size:11px; resize:vertical; }
+.tracking-btn { border:0; border-radius:7px; padding:10px 13px; background:#2563eb; color:white; font-size:11px; font-weight:700; cursor:pointer; }
+.tracking-btn:disabled { opacity:.55; cursor:wait; }
+.tracking-note { font-size:11px; color:#64748b; margin-top:8px; }
+@media(max-width:600px) { .tracking-controls { grid-template-columns:1fr; } }
+
 </style>
 </head>
 
@@ -841,6 +859,21 @@ Explorar plataforma →
   <p class="management-notice">
     Puedes aceptar, rechazar o enviar una contraoferta. Cada movimiento quedará registrado en el historial.
   </p>
+</div>
+
+<div class="panel" id="generator-service-tracking">
+  <div class="panel-header">
+    <h3>Seguimiento de servicios asignados</h3>
+    <button type="button" class="management-btn" id="refresh-tracking">Actualizar</button>
+  </div>
+  <div id="generator-tracking-message"></div>
+  <div id="generator-active-services" class="service-list">
+    <p class="empty">Cargando seguimiento...</p>
+  </div>
+  <h3 style="font-size:13px;margin:22px 0 12px">Historial de servicios completados</h3>
+  <div id="generator-completed-services" class="service-list">
+    <p class="empty">Los servicios finalizados aparecerán aquí.</p>
+  </div>
 </div>
 
 <div class="panel" id="organization">
@@ -1178,6 +1211,7 @@ async function initializeDashboard() {
 
   if (!isTransporter) {
     await loadReceivedOffers();
+    await loadGeneratorServiceTracking();
   }
 
 }
@@ -1474,6 +1508,135 @@ async function loadReceivedOffers() {
   });
 }
 
+const GENERATOR_SERVICE_STAGES = [
+  ["assigned", "Servicio asignado"],
+  ["vehicle_assigned", "Unidad y operador asignados"],
+  ["en_route_pickup", "En camino a recolección"],
+  ["loaded", "Mercancía recolectada"],
+  ["in_transit", "En tránsito a destino"],
+  ["delivered", "Mercancía entregada"],
+  ["completed", "Servicio finalizado"]
+];
+
+function generatorStageLabel(status) {
+  return GENERATOR_SERVICE_STAGES.find(stage => stage[0] === status)?.[1] || status || "Sin actualización";
+}
+
+function renderGeneratorTracking(requestId, events) {
+  const history = events || [];
+  const latest = history[history.length - 1];
+  const historyHtml = history.length
+    ? history.slice().reverse().map(event => `
+        <div class="tracking-event">
+          <strong>${escapeHTML(generatorStageLabel(event.status))}</strong>
+          ${event.note ? `<div>${escapeHTML(event.note)}</div>` : ""}
+          <small>${event.created_at ? new Date(event.created_at).toLocaleString("es-MX") : ""}</small>
+        </div>`).join("")
+    : '<p class="tracking-note">Aún no hay movimientos registrados.</p>';
+
+  return `
+    <section class="service-tracking">
+      <div class="tracking-head">
+        <strong style="font-size:12px">Avance del servicio</strong>
+        <span class="tracking-current">${escapeHTML(generatorStageLabel(latest?.status || "assigned"))}</span>
+      </div>
+      <div class="tracking-timeline">${historyHtml}</div>
+      <p class="tracking-note">La bitácora es informativa. Solo la empresa transportista puede actualizar el avance.</p>
+    </section>`;
+}
+
+async function loadGeneratorServiceTracking() {
+  const activeList = $("generator-active-services");
+  const completedList = $("generator-completed-services");
+  if (!activeList || !currentOrg) return;
+
+  activeList.innerHTML = '<p class="empty">Consultando servicios asignados...</p>';
+  completedList.innerHTML = '<p class="empty">Consultando histórico...</p>';
+
+  const { data: ownLoads, error: loadsError } = await supabaseClient
+    .from("loads")
+    .select("id, origin, destination, cargo_type, vehicle_type, loading_date, organization_id")
+    .eq("organization_id", currentOrg.id);
+
+  if (loadsError) {
+    showManagementMessage("generator-tracking-message", loadsError.message, "error");
+    activeList.innerHTML = '<p class="empty">No fue posible consultar tus servicios.</p>';
+    return;
+  }
+
+  const loadIds = (ownLoads || []).map(load => load.id);
+  if (!loadIds.length) {
+    activeList.innerHTML = '<p class="empty">Todavía no tienes servicios asignados.</p>';
+    completedList.innerHTML = '<p class="empty">Todavía no tienes servicios completados.</p>';
+    return;
+  }
+
+  const { data: requests, error: requestsError } = await supabaseClient
+    .from("load_requests")
+    .select("id, load_id, agreed_price, proposed_price, status, updated_at")
+    .in("load_id", loadIds)
+    .eq("status", "accepted")
+    .order("updated_at", { ascending: false });
+
+  if (requestsError) {
+    showManagementMessage("generator-tracking-message", requestsError.message, "error");
+    activeList.innerHTML = '<p class="empty">No fue posible consultar las asignaciones.</p>';
+    return;
+  }
+
+  if (!requests?.length) {
+    activeList.innerHTML = '<p class="empty">Todavía no tienes servicios asignados.</p>';
+    completedList.innerHTML = '<p class="empty">Todavía no tienes servicios completados.</p>';
+    showManagementMessage("generator-tracking-message", "", "");
+    return;
+  }
+
+  const loadMap = new Map((ownLoads || []).map(load => [load.id, load]));
+  const results = await Promise.all(requests.map(async request => {
+    const { data, error } = await supabaseClient.rpc("get_load_service_tracking", {
+      p_load_request_id: request.id
+    });
+    return {
+      request,
+      load: loadMap.get(request.load_id) || {},
+      events: error ? [] : (Array.isArray(data) ? data : (data ? [data] : [])),
+      error
+    };
+  }));
+
+  const active = [];
+  const completed = [];
+  results.forEach(item => {
+    const { request, load, events, error } = item;
+    const latest = events[events.length - 1];
+    const isCompleted = latest?.status === "completed";
+    const historyHtml = renderGeneratorTracking(request.id, events);
+    const price = request.agreed_price ?? request.proposed_price;
+    const card = `
+      <article class="service-card">
+        <div class="offer-top">
+          <div>
+            <h4>${escapeHTML(load.origin || "Origen")} → ${escapeHTML(load.destination || "Destino")}</h4>
+            <div class="offer-meta">
+              ${escapeHTML(load.cargo_type || "Mercancía no especificada")} ·
+              ${escapeHTML(load.vehicle_type || "Unidad no especificada")}<br>
+              Fecha de carga: ${escapeHTML(load.loading_date || "No especificada")}
+            </div>
+          </div>
+          <div class="service-price">${escapeHTML(moneyLabel(price))}</div>
+        </div>
+        ${error ? '<p class="tracking-note">No fue posible consultar la bitácora de este servicio. Verifica los permisos de la función get_load_service_tracking.</p>' : historyHtml}
+      </article>`;
+    (isCompleted ? completed : active).push(card);
+  });
+
+  activeList.innerHTML = active.length ? active.join("") : '<p class="empty">No tienes servicios activos. Los servicios finalizados se conservan en el histórico.</p>';
+  completedList.innerHTML = completed.length ? completed.join("") : '<p class="empty">Todavía no tienes servicios completados.</p>';
+  showManagementMessage("generator-tracking-message", "", "");
+}
+
+$("refresh-tracking")?.addEventListener("click", loadGeneratorServiceTracking);
+
 async function handleGeneratorOfferAction(requestId, action, button) {
   if (action === "counteroffer") {
     activeCounterRequestId = requestId;
@@ -1520,6 +1683,7 @@ async function submitNegotiationAction(requestId, action, price, message, button
 
     await Promise.all([
       loadReceivedOffers(),
+      loadGeneratorServiceTracking(),
       loadStatistics(false),
       loadActivity(false)
     ]);
