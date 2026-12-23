@@ -19,6 +19,7 @@
     input,select,textarea{width:100%;border:1px solid #cbd5e1;border-radius:9px;padding:12px;font:inherit;font-size:13px;background:white;color:#263445}textarea{min-height:100px;resize:vertical}
     .actions{display:flex;justify-content:flex-end;gap:12px}.btn{border:0;border-radius:9px;padding:13px 20px;font:600 13px Poppins;cursor:pointer;text-decoration:none}.btn-primary{background:#2563eb;color:white}.btn-secondary{background:#e8eef7;color:#334155}.btn:disabled{opacity:.55;cursor:wait}
     .small{font-size:11px;color:#64748b;margin-top:5px}
+    .private-panel{border:2px solid #d97706;background:#fffcf5}.private-heading{padding:16px;background:#fff4dc;border:1px solid #f3d49a;border-radius:11px;margin-bottom:20px}.private-heading h2{margin:8px 0 5px;color:#92400e}.private-heading .help{margin:0;color:#78350f;line-height:1.65}.private-tag{display:inline-block;background:#92400e;color:#fff;border-radius:5px;padding:5px 8px;font-size:10px;font-weight:700;letter-spacing:.5px}.private-subsection{padding:18px 0;border-top:1px solid #eadfc9}.private-subsection h3{font-size:15px;color:#0a3d62;margin:0 0 5px}.private-subsection .help{font-size:12px;color:#64748b;margin:0 0 16px}
     @media(max-width:650px){.grid{grid-template-columns:1fr}.field.full{grid-column:auto}nav{gap:10px}nav a{font-size:11px}.hero h1{font-size:24px}.panel{padding:18px}.actions{flex-direction:column}.btn{width:100%}}
   </style>
 </head>
@@ -44,40 +45,10 @@
       </div>
     </section>
     <section class="panel">
-      <h2>Origen y destino</h2><p class="help">Indica ciudad y estado para que los transportistas identifiquen la ruta.</p>
+      <h2>Origen y destino</h2><p class="help">Indica únicamente ciudad y estado. Esta información será visible para los transportistas que consulten las cargas disponibles.</p>
       <div class="grid">
         <div class="field"><label for="origin">Origen (ciudad, estado) *</label><input id="origin" required maxlength="160" placeholder="Ej. Tijuana, Baja California"></div>
         <div class="field"><label for="destination">Destino (ciudad, estado) *</label><input id="destination" required maxlength="160" placeholder="Ej. Monterrey, Nuevo León"></div>
-      </div>
-    </section>
-    <section class="panel">
-      <h2>Datos de recolección</h2><p class="help">Estos datos serán privados y solo podrán consultarlos tu empresa y el transportista que gane la carga.</p>
-      <div class="grid">
-        <div class="field full"><label for="pickup_address">Domicilio completo de recolección *</label><input id="pickup_address" required maxlength="500" placeholder="Calle, número, colonia, parque industrial, ciudad y referencias"></div>
-        <div class="field"><label for="pickup_contact_name">Nombre del contacto *</label><input id="pickup_contact_name" required maxlength="160" placeholder="Nombre de quien entrega"></div>
-        <div class="field"><label for="pickup_contact_phone">Teléfono del contacto *</label><input id="pickup_contact_phone" type="tel" required maxlength="30" placeholder="Ej. 6641234567"></div>
-        <div class="field"><label for="pickup_time">Horario de recolección</label><input id="pickup_time" maxlength="160" placeholder="Ej. Lunes a viernes, 8:00 a 16:00"></div>
-        <div class="field"><label for="pickup_reference">Referencia de recolección</label><input id="pickup_reference" maxlength="160" placeholder="Andén, acceso, número de cita"></div>
-        <div class="field full"><label for="pickup_instructions">Instrucciones de recolección</label><textarea id="pickup_instructions" maxlength="2000" placeholder="Requisitos de acceso, equipo de seguridad, documentos, maniobras, etc."></textarea></div>
-      </div>
-    </section>
-    <section class="panel">
-      <h2>Datos de entrega</h2><p class="help">La información de entrega también permanecerá oculta hasta que exista una cotización aceptada.</p>
-      <div class="grid">
-        <div class="field full"><label for="delivery_address">Domicilio completo de entrega *</label><input id="delivery_address" required maxlength="500" placeholder="Calle, número, colonia, parque industrial, ciudad y referencias"></div>
-        <div class="field"><label for="delivery_contact_name">Nombre del contacto *</label><input id="delivery_contact_name" required maxlength="160" placeholder="Nombre de quien recibe"></div>
-        <div class="field"><label for="delivery_contact_phone">Teléfono del contacto *</label><input id="delivery_contact_phone" type="tel" required maxlength="30" placeholder="Ej. 8181234567"></div>
-        <div class="field"><label for="delivery_time">Horario de recepción</label><input id="delivery_time" maxlength="160" placeholder="Ej. Lunes a viernes, 9:00 a 17:00"></div>
-        <div class="field"><label for="delivery_reference">Referencia de entrega</label><input id="delivery_reference" maxlength="160" placeholder="Andén, acceso, número de cita"></div>
-        <div class="field full"><label for="delivery_instructions">Instrucciones de entrega</label><textarea id="delivery_instructions" maxlength="2000" placeholder="Requisitos de acceso, documentos, maniobras y condiciones de descarga."></textarea></div>
-      </div>
-    </section>
-    <section class="panel">
-      <h2>Referencias y observaciones operativas</h2>
-      <div class="grid">
-        <div class="field"><label for="reference_number">Referencia / orden de compra / embarque</label><input id="reference_number" maxlength="160" placeholder="Número de referencia"></div>
-        <div class="field"><label for="required_documents">Documentación requerida</label><input id="required_documents" maxlength="500" placeholder="Ej. Carta porte, cita, factura, sello"></div>
-        <div class="field full"><label for="operational_notes">Observaciones adicionales</label><textarea id="operational_notes" maxlength="2000" placeholder="Cualquier otra condición necesaria para realizar el servicio."></textarea></div>
       </div>
     </section>
     <section class="panel">
@@ -95,6 +66,49 @@
       <h2>Oferta económica</h2><p class="help">Puedes publicar sin precio para recibir propuestas de transportistas.</p>
       <div class="grid">
         <div class="field"><label for="offered_price">Precio ofrecido (MXN)</label><input id="offered_price" type="number" min="1" step="0.01" placeholder="Ej. 48500"></div>
+      </div>
+    </section>
+    <section class="panel private-panel">
+      <div class="private-heading">
+        <span class="private-tag">INFORMACIÓN CONFIDENCIAL</span>
+        <h2>Datos operativos privados</h2>
+        <p class="help">Esta información NO será visible en el catálogo público ni para transportistas que solamente envíen cotizaciones. MiCarga.mx la compartirá únicamente con el transportista que tú, como generador de carga, asignes al servicio al aceptar su cotización.</p>
+      </div>
+      <div class="private-subsection">
+
+      <h3>Datos de recolección</h3><p class="help">Domicilio exacto, persona responsable y condiciones para recoger la mercancía.</p>
+      <div class="grid">
+        <div class="field full"><label for="pickup_address">Domicilio completo de recolección *</label><input id="pickup_address" required maxlength="500" placeholder="Calle, número, colonia, parque industrial, ciudad y referencias"></div>
+        <div class="field"><label for="pickup_contact_name">Nombre del contacto *</label><input id="pickup_contact_name" required maxlength="160" placeholder="Nombre de quien entrega"></div>
+        <div class="field"><label for="pickup_contact_phone">Teléfono del contacto *</label><input id="pickup_contact_phone" type="tel" required maxlength="30" placeholder="Ej. 6641234567"></div>
+        <div class="field"><label for="pickup_time">Horario de recolección</label><input id="pickup_time" maxlength="160" placeholder="Ej. Lunes a viernes, 8:00 a 16:00"></div>
+        <div class="field"><label for="pickup_reference">Referencia de recolección</label><input id="pickup_reference" maxlength="160" placeholder="Andén, acceso, número de cita"></div>
+        <div class="field full"><label for="pickup_instructions">Instrucciones de recolección</label><textarea id="pickup_instructions" maxlength="2000" placeholder="Requisitos de acceso, equipo de seguridad, documentos, maniobras, etc."></textarea></div>
+      </div>
+
+      </div>
+      <div class="private-subsection">
+
+      <h3>Datos de entrega</h3><p class="help">Domicilio exacto, persona que recibe y condiciones para entregar la mercancía.</p>
+      <div class="grid">
+        <div class="field full"><label for="delivery_address">Domicilio completo de entrega *</label><input id="delivery_address" required maxlength="500" placeholder="Calle, número, colonia, parque industrial, ciudad y referencias"></div>
+        <div class="field"><label for="delivery_contact_name">Nombre del contacto *</label><input id="delivery_contact_name" required maxlength="160" placeholder="Nombre de quien recibe"></div>
+        <div class="field"><label for="delivery_contact_phone">Teléfono del contacto *</label><input id="delivery_contact_phone" type="tel" required maxlength="30" placeholder="Ej. 8181234567"></div>
+        <div class="field"><label for="delivery_time">Horario de recepción</label><input id="delivery_time" maxlength="160" placeholder="Ej. Lunes a viernes, 9:00 a 17:00"></div>
+        <div class="field"><label for="delivery_reference">Referencia de entrega</label><input id="delivery_reference" maxlength="160" placeholder="Andén, acceso, número de cita"></div>
+        <div class="field full"><label for="delivery_instructions">Instrucciones de entrega</label><textarea id="delivery_instructions" maxlength="2000" placeholder="Requisitos de acceso, documentos, maniobras y condiciones de descarga."></textarea></div>
+      </div>
+
+      </div>
+      <div class="private-subsection">
+
+      <h3>Referencias y observaciones</h3>
+      <div class="grid">
+        <div class="field"><label for="reference_number">Referencia / orden de compra / embarque</label><input id="reference_number" maxlength="160" placeholder="Número de referencia"></div>
+        <div class="field"><label for="required_documents">Documentación requerida</label><input id="required_documents" maxlength="500" placeholder="Ej. Carta porte, cita, factura, sello"></div>
+        <div class="field full"><label for="operational_notes">Observaciones adicionales</label><textarea id="operational_notes" maxlength="2000" placeholder="Cualquier otra condición necesaria para realizar el servicio."></textarea></div>
+      </div>
+
       </div>
     </section>
     <div class="actions">
@@ -172,7 +186,7 @@ $('load-form').addEventListener('submit',async event=>{
     if(error)throw error;
     $('load-form').reset();
     const folio='MC-'+String(createdLoadId).slice(0,8).toUpperCase();
-    showNotice('¡Carga publicada correctamente! Folio: '+folio+'. Los datos de recolección y entrega permanecerán privados hasta aceptar una cotización.','success');
+    showNotice('¡Carga publicada correctamente! Folio: '+folio+'. Los datos operativos son confidenciales y solo se compartirán con el transportista que asignes al aceptar su cotización.','success');
   }catch(error){
     console.error('Error publicando carga:',error);
     showNotice(error.message||'No fue posible publicar la carga.','error');
