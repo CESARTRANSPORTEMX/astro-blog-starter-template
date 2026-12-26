@@ -6,7 +6,7 @@ function msg(text,type='notice'){const el=$('message');el.className='notice '+ty
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function init(expected){const {data:s}=await supabaseClient.auth.getSession();user=s.session?.user;if(!user){location.replace('login.html');throw new Error('Inicia sesión')};const {data:m,error}=await supabaseClient.from('organization_members').select('role,organizations(id,name,organization_type,status)').eq('user_id',user.id);if(error)throw error;const row=(m||[]).find(x=>x.organizations?.status==='active'&&(!expected||x.organizations.organization_type===expected));if(!row){msg('Tu cuenta no tiene una organización activa con el perfil requerido.','error');throw new Error('Organización no disponible')};org=row.organizations;role=row.role;$('org-label').textContent=org.name;return org}
 
-let fleet=[];let stateCatalog=[];let municipalityCatalog=[];function modeUI(){const individual=$('listing_mode').value==='individual';$('vehicle-wrap').classList.toggle('hidden',!individual);$('type-wrap').classList.toggle('hidden',individual);$('quantity-wrap').classList.toggle('hidden',individual);$('vehicle_type').required=!individual;$('vehicle_id').required=individual;$('quantity_total').required=!individual}
+let fleet=[];let stateCatalog=[];let selectedMunicipalities=[];function modeUI(){const individual=$('listing_mode').value==='individual';$('vehicle-wrap').classList.toggle('hidden',!individual);$('type-wrap').classList.toggle('hidden',individual);$('quantity-wrap').classList.toggle('hidden',individual);$('vehicle_type').required=!individual;$('vehicle_id').required=individual;$('quantity_total').required=!individual}
 
 async function loadGeoCatalog(){
   const stateSelect=$('state');
@@ -15,18 +15,33 @@ async function loadGeoCatalog(){
   if(statesError)throw statesError;
   stateCatalog=states||[];
   stateSelect.innerHTML='<option value="">Selecciona un estado</option>'+stateCatalog.map(s=>`<option value="${esc(s.state_code)}">${esc(s.state_name)}</option>`).join('');
-  stateSelect.addEventListener('change',()=>{
+  stateSelect.addEventListener('change',async()=>{
     const code=stateSelect.value;
-    const filtered=municipalityCatalog.filter(m=>m.state_code===code);
-    municipalitySelect.innerHTML='<option value="">Selecciona un municipio</option>'+filtered.map(m=>`<option value="${esc(m.municipality_code)}">${esc(m.municipality_name)}</option>`).join('');
-    municipalitySelect.disabled=!code;
+    selectedMunicipalities=[];
+    municipalitySelect.disabled=true;
+    municipalitySelect.innerHTML='<option value="">Cargando municipios...</option>';
+    if(!code){
+      municipalitySelect.innerHTML='<option value="">Primero selecciona un estado</option>';
+      return;
+    }
+    const {data:municipalities,error:municipalitiesError}=await supabaseClient
+      .from('mexico_municipalities')
+      .select('municipality_code,state_code,municipality_name')
+      .eq('state_code',code)
+      .order('municipality_name');
+    if(municipalitiesError){
+      municipalitySelect.innerHTML='<option value="">No se pudieron cargar los municipios</option>';
+      msg('Error al consultar municipios: '+municipalitiesError.message,'error');
+      return;
+    }
+    selectedMunicipalities=municipalities||[];
+    municipalitySelect.innerHTML='<option value="">Selecciona un municipio</option>'+
+      selectedMunicipalities.map(m=>`<option value="${esc(m.municipality_code)}">${esc(m.municipality_name)}</option>`).join('');
+    municipalitySelect.disabled=selectedMunicipalities.length===0;
   });
-  const {data:municipalities,error:municipalitiesError}=await supabaseClient.from('mexico_municipalities').select('municipality_code,state_code,municipality_name').order('municipality_name');
-  if(municipalitiesError)throw municipalitiesError;
-  municipalityCatalog=(municipalities||[]).map(m=>({...m,state_code:String(m.state_code).padStart(2,'0')}));
 }
 async function loadFleet(){const {data,error}=await supabaseClient.from('vehicles').select('id,vehicle_type,brand,model,current_city,current_state,status').eq('organization_id',org.id).eq('status','available').order('created_at',{ascending:false});if(error)throw error;fleet=data||[];$('vehicle_id').innerHTML='<option value="">Selecciona un vehículo</option>'+fleet.map(v=>`<option value="${v.id}">${esc(v.vehicle_type)} · ${esc(v.brand||'')} ${esc(v.model||'')} · ${esc(v.current_city||'')}, ${esc(v.current_state||'')}</option>`).join('')}
 async function loadListings(){const {data,error}=await supabaseClient.from('vehicle_availability').select('*').eq('organization_id',org.id).order('created_at',{ascending:false});if(error){msg(error.message,'error');return}const box=$('listings');if(!data?.length){box.innerHTML='<div class="empty">Aún no has publicado disponibilidad.</div>';return}box.innerHTML=data.map(x=>`<article class="item"><div><h3>${esc(x.vehicle_type)} · ${x.listing_mode==='quantity'?x.quantity_total+' unidades':'Vehículo individual'}</h3><div class="meta">${esc(x.municipality)}, ${esc(x.state)} · Desde ${esc(x.available_from)}${x.available_until?' hasta '+esc(x.available_until):''}</div><div class="meta">Disponibles: ${x.quantity_available} de ${x.quantity_total}</div></div><span class="pill ${x.status==='published'?'green':'gray'}">${esc(x.status)}</span></article>`).join('')}
-$('listing_mode').onchange=modeUI;$('publish-form').addEventListener('submit',async e=>{e.preventDefault();const b=$('publish');b.disabled=true;const individual=$('listing_mode').value==='individual';const v=fleet.find(x=>x.id===$('vehicle_id').value);if(individual&&!v){msg('Selecciona un vehículo disponible.','error');b.disabled=false;return}const qty=individual?1:Number($('quantity_total').value);const payload={organization_id:org.id,created_by:user.id,listing_mode:individual?'individual':'quantity',vehicle_id:individual?v.id:null,vehicle_type:individual?v.vehicle_type:$('vehicle_type').value,quantity_total:qty,quantity_available:qty,municipality:(municipalityCatalog.find(m=>m.municipality_code===$('municipality').value)?.municipality_name||''),state:(stateCatalog.find(s=>s.state_code===$('state').value)?.state_name||''),available_from:$('available_from').value,available_until:$('available_until').value||null,description:$('description').value.trim()||null,status:'published'};const {error}=await supabaseClient.from('vehicle_availability').insert(payload);b.disabled=false;if(error){msg(error.message,'error');return}msg('Disponibilidad publicada.','success');e.target.reset();modeUI();await loadListings()});
+$('listing_mode').onchange=modeUI;$('publish-form').addEventListener('submit',async e=>{e.preventDefault();const b=$('publish');b.disabled=true;const individual=$('listing_mode').value==='individual';const v=fleet.find(x=>x.id===$('vehicle_id').value);if(individual&&!v){msg('Selecciona un vehículo disponible.','error');b.disabled=false;return}const qty=individual?1:Number($('quantity_total').value);const payload={organization_id:org.id,created_by:user.id,listing_mode:individual?'individual':'quantity',vehicle_id:individual?v.id:null,vehicle_type:individual?v.vehicle_type:$('vehicle_type').value,quantity_total:qty,quantity_available:qty,municipality:(selectedMunicipalities.find(m=>m.municipality_code===$('municipality').value)?.municipality_name||''),state:(stateCatalog.find(s=>s.state_code===$('state').value)?.state_name||''),available_from:$('available_from').value,available_until:$('available_until').value||null,description:$('description').value.trim()||null,status:'published'};const {error}=await supabaseClient.from('vehicle_availability').insert(payload);b.disabled=false;if(error){msg(error.message,'error');return}msg('Disponibilidad publicada.','success');e.target.reset();modeUI();await loadListings()});
 init('transportista').then(async()=>{await loadGeoCatalog();await loadFleet();modeUI();await loadListings()}).catch(e=>console.error(e));
 </script></body></html>
