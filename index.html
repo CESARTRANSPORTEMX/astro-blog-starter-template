@@ -6,9 +6,31 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>MiCarga.mx | Plataforma logística de México</title>
+<title>MiCarga.mx | Marketplace de cargas y transporte en México</title>
 
-<meta name="description" content="Conectamos empresas con transportistas en todo México. Publica cargas, encuentra unidades disponibles y administra tu operación logística.">
+<meta name="description" content="Marketplace logístico en México para conectar empresas que necesitan transporte con transportistas que buscan cargas. Publica cargas, consulta unidades disponibles y solicita cotizaciones.">
+<meta name="keywords" content="marketplace de transporte, cargas disponibles, transporte de carga en México, bolsa de carga, buscar fletes, publicar cargas, transportistas, unidades disponibles, cotización de transporte, logística nacional">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://micarga.mx/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_MX">
+<meta property="og:site_name" content="MiCarga.mx">
+<meta property="og:title" content="MiCarga.mx | Marketplace de cargas y transporte en México">
+<meta property="og:description" content="Conecta empresas y transportistas. Publica cargas, encuentra unidades disponibles y solicita cotizaciones de transporte en México.">
+<meta property="og:url" content="https://micarga.mx/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="MiCarga.mx | Cargas y transporte en México">
+<meta name="twitter:description" content="Marketplace logístico para conectar empresas y transportistas en México.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "name": "MiCarga.mx",
+  "url": "https://micarga.mx/",
+  "sameAs": ["https://www.linkedin.com/company/micarga-mx/"],
+  "description": "Marketplace logístico que conecta empresas que requieren transporte de carga con transportistas que ofrecen unidades disponibles en México."
+}
+</script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 
@@ -21,6 +43,50 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
 
 <link rel="stylesheet"
 href="css/style.css">
+
+
+<style>
+/* Mejoras de conversión móvil y SEO visual */
+.mobile-icons{display:flex;align-items:center;gap:9px}
+.mobile-icons a,.mobile-menu-toggle{min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;text-decoration:none;font:600 13px Poppins,sans-serif}
+.mobile-login{padding:0 9px;color:#172b4d;background:#f1f5f9}
+.mobile-register{padding:0 12px;color:#fff;background:#1769d2}
+.mobile-menu-toggle{width:40px;border:0;background:#eef3f8;color:#172b4d;font-size:17px;cursor:pointer}
+.mobile-icons button:focus-visible,.mobile-icons a:focus-visible,.hero-buttons a:focus-visible{outline:3px solid #f59e0b;outline-offset:3px}
+.hero-text-link{display:inline-block;margin:8px 0 0 4px;color:#1769d2;font-weight:600;text-decoration:underline}
+.seo-intro{padding:58px 0;background:#f7f9fc}
+.seo-intro .section-title{max-width:850px;margin:0 auto 28px;text-align:center}
+.seo-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;max-width:1000px;margin:0 auto}
+.seo-columns article{background:#fff;border:1px solid #e5eaf1;border-radius:16px;padding:22px}
+.seo-columns h3{margin:0 0 10px;color:#17345f}
+.seo-columns p{margin:0;line-height:1.7;color:#526174}
+.footer-social a{display:inline-flex;align-items:center;gap:8px;color:inherit;text-decoration:none}
+@media(max-width:768px){
+  header .container.nav{gap:8px}
+  .mobile-icons{gap:6px}
+  .mobile-login{width:40px;padding:0;font-size:0}
+  .mobile-login i{font-size:16px}
+  .mobile-register{padding:0 9px;font-size:12px;white-space:nowrap}
+  .mobile-menu-toggle{width:38px;min-width:38px}
+  .hero{padding-top:34px;padding-bottom:38px}
+  .hero-grid{grid-template-columns:1fr!important;gap:24px}
+  .hero-text h1{font-size:clamp(29px,8vw,40px);line-height:1.15}
+  .hero-text>p{font-size:15px;line-height:1.65}
+  .hero-buttons{display:flex;flex-direction:column;align-items:stretch;gap:11px;width:100%}
+  .hero-buttons a{width:100%;box-sizing:border-box;text-align:center;min-height:48px;display:flex;align-items:center;justify-content:center}
+  .hero-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .hero-stats strong{font-size:18px}
+  .hero-stats span{font-size:11px}
+  .hero-card{width:100%;box-sizing:border-box}
+  .seo-intro{padding:42px 0}
+  .seo-columns{grid-template-columns:1fr;gap:14px}
+  .seo-columns article{padding:18px}
+}
+@media(max-width:360px){
+  .mobile-register{font-size:11px;padding:0 7px}
+  .mobile-icons{gap:4px}
+}
+</style>
 
 </head>
 
@@ -62,12 +128,10 @@ Registrarse
 
 </nav>
 
-<div class="mobile-icons">
-
-<i class="fas fa-user"></i>
-
-<i class="fas fa-bars" id="menuBtn"></i>
-
+<div class="mobile-icons" aria-label="Accesos de usuario">
+<a class="mobile-login" href="login.html" aria-label="Iniciar sesión"><i class="fas fa-user"></i><span>Entrar</span></a>
+<a class="mobile-register" href="registro.html">Crear cuenta</a>
+<button class="mobile-menu-toggle" type="button" id="menuBtn" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false"><i class="fas fa-bars"></i></button>
 </div>
 
 </div>
@@ -187,19 +251,9 @@ Publica cargas en segundos, encuentra unidades disponibles y administra toda tu 
 </p>
 
 <div class="hero-buttons">
-
-<a href="publicar-carga.html" class="btn-primary">
-
-Publicar una carga
-
-</a>
-
-<a href="cargas.html" class="btn-secondary">
-
-Buscar cargas
-
-</a>
-
+<a href="registro.html" class="btn-primary">Crear cuenta gratis</a>
+<a href="login.html" class="btn-secondary">Ya tengo una cuenta · Iniciar sesión</a>
+<a href="cargas.html" class="hero-text-link">Explorar cargas disponibles</a>
 </div>
 
 <div class="hero-stats">
@@ -602,6 +656,26 @@ Consulta indicadores de viajes, cargas y desempeño.
 
 </div>
 
+</section>
+
+<section class="seo-intro" aria-labelledby="seo-title">
+  <div class="container">
+    <div class="section-title">
+      <span>Marketplace logístico en México</span>
+      <h2 id="seo-title">Una bolsa de carga digital para empresas y transportistas</h2>
+      <p>MiCarga.mx facilita el contacto entre empresas que necesitan mover mercancías y transportistas que buscan oportunidades de carga. Desde una misma plataforma puedes publicar cargas, consultar ofertas de transporte, registrar unidades disponibles y solicitar cotizaciones.</p>
+    </div>
+    <div class="seo-columns">
+      <article>
+        <h3>Para empresas generadoras de carga</h3>
+        <p>Publica requerimientos de transporte con origen, destino, tipo de mercancía, fecha y características de la unidad. Recibe solicitudes de transportistas y revisa las opciones disponibles para tu operación.</p>
+      </article>
+      <article>
+        <h3>Para empresas transportistas</h3>
+        <p>Registra tu flota, publica unidades disponibles y consulta cargas que correspondan a tu capacidad y cobertura. MiCarga.mx ayuda a encontrar oportunidades para aprovechar mejor tus recursos de transporte.</p>
+      </article>
+    </div>
+  </div>
 </section>
 
 <!-- ==========================
@@ -1236,7 +1310,11 @@ Mi<span>Carga</span>.mx
 <p>
 
 La plataforma que conecta empresas y transportistas para hacer más eficiente la logística en México.
-
+</p>
+<p class="footer-social">
+  <a href="https://www.linkedin.com/company/micarga-mx/" target="_blank" rel="noopener noreferrer" aria-label="MiCarga.mx en LinkedIn">
+    <i class="fab fa-linkedin"></i> Síguenos en LinkedIn
+  </a>
 </p>
 
 </div>
@@ -1321,7 +1399,7 @@ Contacto
 
 <li>contacto@micarga.mx</li>
 
-<li>www.micarga.mx</li>
+<li><a href="https://www.linkedin.com/company/micarga-mx/" target="_blank" rel="noopener noreferrer">LinkedIn de MiCarga.mx</a></li>\n<li><a href="mailto:contacto@micarga.mx">contacto@micarga.mx</a></li>
 
 </ul>
 
@@ -1368,10 +1446,9 @@ const overlay = document.getElementById("overlay");
 const closeMenu = document.getElementById("closeMenu");
 
 menuBtn.addEventListener("click",()=>{
-
 sidebar.classList.add("active");
 overlay.classList.add("active");
-
+menuBtn.setAttribute("aria-expanded","true");
 });
 
 closeMenu.addEventListener("click",cerrarMenu);
@@ -1382,7 +1459,7 @@ function cerrarMenu(){
 
 sidebar.classList.remove("active");
 overlay.classList.remove("active");
-
+menuBtn.setAttribute("aria-expanded","false");
 }
 
 // ============================
