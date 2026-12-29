@@ -134,7 +134,8 @@
 <script>
 const $ = id => document.getElementById(id);
 function showNotice(message,type='info'){const n=$('notice');n.textContent=message;n.className='notice '+type;}
-let activeUser=null, activeOrg=null;\nlet geoStates=[];
+let activeUser=null, activeOrg=null;
+let geoStates=[];
 
 async function loadStates(){
   const {data,error}=await supabaseClient
