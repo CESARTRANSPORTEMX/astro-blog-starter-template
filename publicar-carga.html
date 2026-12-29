@@ -134,65 +134,72 @@
 <script>
 const $ = id => document.getElementById(id);
 function showNotice(message,type='info'){const n=$('notice');n.textContent=message;n.className='notice '+type;}
-let activeUser=null, activeOrg=null;
-let geoStates=[];
+let activeUser=null, activeOrg=null;let stateCatalog=[];let originMunicipalities=[];let destinationMunicipalities=[];
 
-async function loadStates(){
-  const {data,error}=await supabaseClient
-    .from('mexico_states')
-    .select('state_code,state_name')
-    .order('state_name');
-  if(error)throw error;
-  geoStates=data||[];
-  ['origin_state','destination_state'].forEach(id=>{
-    const select=$(id);
-    select.innerHTML='<option value="">Selecciona un estado</option>'+
-      geoStates.map(s=>`<option value="${s.state_code}">${s.state_name}</option>`).join('');
-  });
-}
-async function bindMunicipalitySelect(stateId,municipalityId){
-  const stateSelect=$(stateId);
-  const municipalitySelect=$(municipalityId);
-  stateSelect.addEventListener('change',async()=>{
-    const code=stateSelect.value;
-    municipalitySelect.disabled=true;
-    municipalitySelect.innerHTML='<option value="">Cargando municipios...</option>';
-    if(!code){
-      municipalitySelect.innerHTML='<option value="">Primero selecciona un estado</option>';
-      return;
-    }
-    const {data,error}=await supabaseClient
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function loadGeoCatalog(){
+  const originState=$('origin_state');
+  const destinationState=$('destination_state');
+  const originMunicipality=$('origin_municipality');
+  const destinationMunicipality=$('destination_municipality');
+
+  const {data:states,error:statesError}=await supabaseClient
+    .from('mexico_states').select('state_code,state_name').order('state_name');
+  if(statesError)throw statesError;
+  stateCatalog=states||[];
+
+  const stateOptions='<option value="">Selecciona un estado</option>'+
+    stateCatalog.map(s=>`<option value="${esc(s.state_code)}">${esc(s.state_name)}</option>`).join('');
+  originState.innerHTML=stateOptions;
+  destinationState.innerHTML=stateOptions;
+
+  originState.addEventListener('change',async()=>{
+    const code=originState.value;
+    originMunicipalities=[];
+    originMunicipality.disabled=true;
+    originMunicipality.innerHTML='<option value="">Cargando municipios...</option>';
+    if(!code){originMunicipality.innerHTML='<option value="">Primero selecciona un estado</option>';return;}
+    const {data:municipalities,error}=await supabaseClient
       .from('mexico_municipalities')
       .select('municipality_code,state_code,municipality_name')
       .eq('state_code',code)
       .order('municipality_name');
-    if(error){
-      municipalitySelect.innerHTML='<option value="">Error al cargar municipios</option>';
-      showNotice('No se pudieron cargar los municipios: '+error.message,'error');
-      return;
-    }
-    municipalitySelect.innerHTML='<option value="">Selecciona un municipio</option>'+
-      (data||[]).map(m=>`<option value="${m.municipality_code}">${m.municipality_name}</option>`).join('');
-    municipalitySelect.disabled=!(data||[]).length;
+    if(error){originMunicipality.innerHTML='<option value="">Error al cargar municipios</option>';showNotice('Error al consultar municipios de origen: '+error.message,'error');return;}
+    originMunicipalities=municipalities||[];
+    originMunicipality.innerHTML='<option value="">Selecciona un municipio</option>'+
+      originMunicipalities.map(m=>`<option value="${esc(m.municipality_code)}">${esc(m.municipality_name)}</option>`).join('');
+    originMunicipality.disabled=originMunicipalities.length===0;
+  });
+
+  destinationState.addEventListener('change',async()=>{
+    const code=destinationState.value;
+    destinationMunicipalities=[];
+    destinationMunicipality.disabled=true;
+    destinationMunicipality.innerHTML='<option value="">Cargando municipios...</option>';
+    if(!code){destinationMunicipality.innerHTML='<option value="">Primero selecciona un estado</option>';return;}
+    const {data:municipalities,error}=await supabaseClient
+      .from('mexico_municipalities')
+      .select('municipality_code,state_code,municipality_name')
+      .eq('state_code',code)
+      .order('municipality_name');
+    if(error){destinationMunicipality.innerHTML='<option value="">Error al cargar municipios</option>';showNotice('Error al consultar municipios de destino: '+error.message,'error');return;}
+    destinationMunicipalities=municipalities||[];
+    destinationMunicipality.innerHTML='<option value="">Selecciona un municipio</option>'+
+      destinationMunicipalities.map(m=>`<option value="${esc(m.municipality_code)}">${esc(m.municipality_name)}</option>`).join('');
+    destinationMunicipality.disabled=destinationMunicipalities.length===0;
   });
 }
-async function initializeGeo(){
-  await loadStates();
-  await bindMunicipalitySelect('origin_state','origin_municipality');
-  await bindMunicipalitySelect('destination_state','destination_municipality');
-}
-function selectedLocation(stateId,municipalityId){
-  const state=geoStates.find(s=>s.state_code===$(stateId).value);
-  const municipality=$(municipalityId).selectedOptions[0]?.textContent||'';
-  if(!state||!municipality)throw new Error('Selecciona el estado y municipio de origen y destino.');
-  return `${municipality}, ${state.state_name}`;
+function selectedLocation(stateId,municipalityId,municipalityList){
+  const state=stateCatalog.find(s=>s.state_code===$(stateId).value);
+  const municipality=municipalityList.find(m=>m.municipality_code===$(municipalityId).value);
+  if(!state||!municipality)throw new Error('Selecciona estado y municipio para origen y destino.');
+  return `${municipality.municipality_name}, ${state.state_name}`;
 }
 
 async function initialize(){
   const {data:{session},error}=await supabaseClient.auth.getSession();
   if(error||!session){location.href='login.html';return;}
   activeUser=session.user;
-  await initializeGeo();
   const key='micarga_last_organization_'+activeUser.id;
   const savedOrg=localStorage.getItem(key);
   let query=supabaseClient.from('organization_members')
@@ -216,8 +223,8 @@ $('load-form').addEventListener('submit',async event=>{
   const payload={
     organization_id:activeOrg.id,
     created_by:activeUser.id,
-    origin:selectedLocation('origin_state','origin_municipality'),
-    destination:selectedLocation('destination_state','destination_municipality'),
+    origin:selectedLocation('origin_state','origin_municipality',originMunicipalities),
+    destination:selectedLocation('destination_state','destination_municipality',destinationMunicipalities),
     cargo_type:$('cargo_type').value,
     vehicle_type:$('vehicle_type').value,
     weight:Number($('weight').value),
@@ -271,7 +278,13 @@ $('load-form').addEventListener('submit',async event=>{
     button.disabled=false;button.textContent='Publicar carga';
   }
 });
-initialize().catch(error=>{console.error('Error inicializando formulario:',error);showNotice('No se pudo inicializar el formulario: '+(error.message||'Error desconocido'),'error');$('submit-btn').disabled=true;});
+initialize().then(async()=>{
+  if(activeUser&&activeOrg)await loadGeoCatalog();
+}).catch(error=>{
+  console.error('Error inicializando publicación de carga:',error);
+  showNotice('No se pudo cargar el formulario: '+(error.message||'Error desconocido'),'error');
+  $('submit-btn').disabled=true;
+});
 </script>
 </body>
 </html>
