@@ -191,6 +191,7 @@ async function initialize(){
   const {data:{session},error}=await supabaseClient.auth.getSession();
   if(error||!session){location.href='login.html';return;}
   activeUser=session.user;
+  await initializeGeo();
   const key='micarga_last_organization_'+activeUser.id;
   const savedOrg=localStorage.getItem(key);
   let query=supabaseClient.from('organization_members')
@@ -214,8 +215,8 @@ $('load-form').addEventListener('submit',async event=>{
   const payload={
     organization_id:activeOrg.id,
     created_by:activeUser.id,
-    origin:$('origin').value.trim(),
-    destination:$('destination').value.trim(),
+    origin:selectedLocation('origin_state','origin_municipality'),
+    destination:selectedLocation('destination_state','destination_municipality'),
     cargo_type:$('cargo_type').value,
     vehicle_type:$('vehicle_type').value,
     weight:Number($('weight').value),
@@ -269,7 +270,7 @@ $('load-form').addEventListener('submit',async event=>{
     button.disabled=false;button.textContent='Publicar carga';
   }
 });
-initializeGeo().then(()=>initialize()).catch(error=>{console.error('Error cargando catálogo geográfico:',error);showNotice('No se pudo cargar el catálogo de estados y municipios. Actualiza la página o inténtalo más tarde.','error');$('submit-btn').disabled=true;});
+initialize().catch(error=>{console.error('Error inicializando formulario:',error);showNotice('No se pudo inicializar el formulario: '+(error.message||'Error desconocido'),'error');$('submit-btn').disabled=true;});
 </script>
 </body>
 </html>
