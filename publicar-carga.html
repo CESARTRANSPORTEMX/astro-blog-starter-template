@@ -45,10 +45,12 @@
       </div>
     </section>
     <section class="panel">
-      <h2>Origen y destino</h2><p class="help">Indica únicamente ciudad y estado. Esta información será visible para los transportistas que consulten las cargas disponibles.</p>
+      <h2>Origen y destino</h2><p class="help">Selecciona el estado y municipio de origen y destino. Esta información será visible para los transportistas que consulten las cargas disponibles.</p>
       <div class="grid">
-        <div class="field"><label for="origin">Origen (ciudad, estado) *</label><input id="origin" required maxlength="160" placeholder="Ej. Tijuana, Baja California"></div>
-        <div class="field"><label for="destination">Destino (ciudad, estado) *</label><input id="destination" required maxlength="160" placeholder="Ej. Monterrey, Nuevo León"></div>
+        <div class="field"><label for="origin_state">Estado de origen *</label><select id="origin_state" required><option value="">Cargando estados...</option></select></div>
+        <div class="field"><label for="origin_municipality">Municipio de origen *</label><select id="origin_municipality" required disabled><option value="">Primero selecciona un estado</option></select></div>
+        <div class="field"><label for="destination_state">Estado de destino *</label><select id="destination_state" required><option value="">Cargando estados...</option></select></div>
+        <div class="field"><label for="destination_municipality">Municipio de destino *</label><select id="destination_municipality" required disabled><option value="">Primero selecciona un estado</option></select></div>
       </div>
     </section>
     <section class="panel">
@@ -132,7 +134,59 @@
 <script>
 const $ = id => document.getElementById(id);
 function showNotice(message,type='info'){const n=$('notice');n.textContent=message;n.className='notice '+type;}
-let activeUser=null, activeOrg=null;
+let activeUser=null, activeOrg=null;\nlet geoStates=[];
+
+async function loadStates(){
+  const {data,error}=await supabaseClient
+    .from('mexico_states')
+    .select('state_code,state_name')
+    .order('state_name');
+  if(error)throw error;
+  geoStates=data||[];
+  ['origin_state','destination_state'].forEach(id=>{
+    const select=$(id);
+    select.innerHTML='<option value="">Selecciona un estado</option>'+
+      geoStates.map(s=>`<option value="${s.state_code}">${s.state_name}</option>`).join('');
+  });
+}
+async function bindMunicipalitySelect(stateId,municipalityId){
+  const stateSelect=$(stateId);
+  const municipalitySelect=$(municipalityId);
+  stateSelect.addEventListener('change',async()=>{
+    const code=stateSelect.value;
+    municipalitySelect.disabled=true;
+    municipalitySelect.innerHTML='<option value="">Cargando municipios...</option>';
+    if(!code){
+      municipalitySelect.innerHTML='<option value="">Primero selecciona un estado</option>';
+      return;
+    }
+    const {data,error}=await supabaseClient
+      .from('mexico_municipalities')
+      .select('municipality_code,state_code,municipality_name')
+      .eq('state_code',code)
+      .order('municipality_name');
+    if(error){
+      municipalitySelect.innerHTML='<option value="">Error al cargar municipios</option>';
+      showNotice('No se pudieron cargar los municipios: '+error.message,'error');
+      return;
+    }
+    municipalitySelect.innerHTML='<option value="">Selecciona un municipio</option>'+
+      (data||[]).map(m=>`<option value="${m.municipality_code}">${m.municipality_name}</option>`).join('');
+    municipalitySelect.disabled=!(data||[]).length;
+  });
+}
+async function initializeGeo(){
+  await loadStates();
+  await bindMunicipalitySelect('origin_state','origin_municipality');
+  await bindMunicipalitySelect('destination_state','destination_municipality');
+}
+function selectedLocation(stateId,municipalityId){
+  const state=geoStates.find(s=>s.state_code===$(stateId).value);
+  const municipality=$(municipalityId).selectedOptions[0]?.textContent||'';
+  if(!state||!municipality)throw new Error('Selecciona el estado y municipio de origen y destino.');
+  return `${municipality}, ${state.state_name}`;
+}
+
 async function initialize(){
   const {data:{session},error}=await supabaseClient.auth.getSession();
   if(error||!session){location.href='login.html';return;}
@@ -215,7 +269,7 @@ $('load-form').addEventListener('submit',async event=>{
     button.disabled=false;button.textContent='Publicar carga';
   }
 });
-initialize();
+initializeGeo().then(()=>initialize()).catch(error=>{console.error('Error cargando catálogo geográfico:',error);showNotice('No se pudo cargar el catálogo de estados y municipios. Actualiza la página o inténtalo más tarde.','error');$('submit-btn').disabled=true;});
 </script>
 </body>
 </html>
